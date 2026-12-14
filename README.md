@@ -14,13 +14,23 @@
 - **AI Agent**: 여행 조건 한 줄로 바람을 등지는 러닝 코스와 스테이션·맛집·카페 일정을 짜고 예약까지 대신한다
 - **확산**: 달린 경로를 제주 지도 위 러닝 카드로 만들어 SNS에 공유한다
 
-자세한 내용은 [기획서](docs/기획서.md)를 참고하세요.
+## 문서
+
+| 문서 | 형태 | 링크 |
+|---|---|---|
+| 서비스 기획서 | Markdown | [docs/기획서.md](docs/기획서.md) |
+| 서비스 기획서 (다이어그램 포함) | Claude 문서 | [런스테이션 제주 서비스 기획서](https://claude.ai/artifact/Qqir2AP86PAid3H8u1YKNc) |
+| 발표자료 (7장) | Claude 슬라이드 | [런스테이션 제주 발표자료](https://claude.ai/artifact/Coh8F4XXuNBktxJVL1msou) |
+| 3분 발표 대본 | Markdown | [docs/발표대본.md](docs/발표대본.md) |
+
+> Claude 문서와 슬라이드는 공유 설정을 켠 사람만 열 수 있습니다.
 
 ## 폴더 구조
 
 ```
 oreum-my/
 ├── docs/
-│   └── 기획서.md   # 서비스 기획서
+│   ├── 기획서.md     # 서비스 기획서
+│   └── 발표대본.md   # 3분 발표 대본
 └── README.md
 ```
