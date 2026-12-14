@@ -20,6 +20,7 @@
 |---|---|---|
 | 서비스 기획서 | Markdown | [docs/기획서.md](docs/기획서.md) |
 | 서비스 기획서 (다이어그램 포함) | Claude 문서 | [런스테이션 제주 서비스 기획서](https://claude.ai/artifact/Qqir2AP86PAid3H8u1YKNc) |
+| 발표자료 (7장) | PDF | [docs/발표자료.pdf](docs/발표자료.pdf) |
 | 발표자료 (7장) | Claude 슬라이드 | [런스테이션 제주 발표자료](https://claude.ai/artifact/Coh8F4XXuNBktxJVL1msou) |
 | 3분 발표 대본 | Markdown | [docs/발표대본.md](docs/발표대본.md) |
 
@@ -31,6 +32,7 @@
 oreum-my/
 ├── docs/
 │   ├── 기획서.md     # 서비스 기획서
+│   ├── 발표자료.pdf  # 발표자료 7장
 │   └── 발표대본.md   # 3분 발표 대본
 └── README.md
 ```
