@@ -28,14 +28,14 @@
 | 페르소나 4명 (가상) | Markdown | [docs/페르소나.md](docs/페르소나.md) |
 | 기능 후보 10개 (꼭 필요 / 있으면 좋음 / 나중에) | Markdown | [docs/기능목록.md](docs/기능목록.md) |
 | 서비스 콘셉트 "바람을 등지고, 빈손으로" | Markdown | [docs/콘셉트.md](docs/콘셉트.md) |
-| 메뉴 구조도 (꼭 필요 기능 4개) | HTML | [flow.html](flow.html) |
-| 서비스 화면 시안 (휴대폰, 눌러서 이동) | HTML | [index.html](index.html) |
+| 메뉴 구조도 (꼭 필요 기능 4개) | 웹페이지 | [바로 보기](https://kamja521-byte.github.io/oreum-my/flow.html) · [flow.html](flow.html) |
+| 서비스 화면 시안 (휴대폰, 눌러서 이동) | 웹페이지 | [바로 보기](https://kamja521-byte.github.io/oreum-my/) · [index.html](index.html) |
 | 제주 오름 6곳 소개 (설문대할망 말투) | 텍스트 | [오름소개.txt](오름소개.txt) |
 | 발표자료 캡처 (표지, 확산 흐름) | 이미지 | [캡처/](캡처/) |
 
 > Claude 문서와 슬라이드는 공유 설정을 켠 사람만 열 수 있습니다.
 > 페르소나, 기능목록, 콘셉트는 실제 설문 결과 없이 기획서를 바탕으로 만든 가설이에요.
-> HTML 파일은 GitHub에서 코드로 보이므로, 내려받아 브라우저로 열어야 화면을 볼 수 있습니다.
+> 메뉴 구조도와 화면 시안은 "바로 보기" 링크(GitHub Pages)로 열면 휴대폰에서도 볼 수 있습니다.
 
 ## 폴더 구조
 
