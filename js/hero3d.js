@@ -124,7 +124,8 @@ async function start() {
     obj.getWorldPosition(v).project(camera);
     const W = box.clientWidth, half = el.offsetWidth / 2 + 8;
     const x = Math.min(W - half, Math.max(half, (v.x + 1) / 2 * W));   // 이름표가 화면 밖으로 잘리지 않게
-    el.style.transform = `translate(${x}px, ${(1 - v.y) / 2 * box.clientHeight - 14}px) translate(-50%, -100%)`;
+    const y = Math.max(el.offsetHeight + 52, (1 - v.y) / 2 * box.clientHeight - 14);  // 위쪽 '움직임 멈추기' 버튼과 겹치지 않게
+    el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   };
 
   // 크기 맞추기
