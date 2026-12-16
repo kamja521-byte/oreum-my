@@ -231,7 +231,7 @@
     <section class="screen" data-screen="home" data-title="" data-tab="home">
       <p class="label">빈손으로 와서 달리고, 씻고, 다음 일정으로</p>
       <button class="ask" data-go="chat">
-        <div class="grow"><strong>오늘 어디서 달릴까요?</strong><span>"애월 숙소, 5km 달리고 점심 먹기"처럼 한 줄로</span></div>
+        <div class="grow"><strong>오늘 어디서 달릴까요?</strong><span>"Tapdong, run 4km tonight, then dinner"처럼 어느 언어로든 한 줄로</span></div>
         <span class="send">↑</span>
       </button>
 
@@ -241,17 +241,17 @@
           <path d="M80 36c22-6 46 6 70 0" stroke="#a7826d" stroke-width="3" stroke-linecap="round"/>
           <path d="M56 58c22-6 46 6 70 0" stroke="#7d6a5f" stroke-width="3" stroke-linecap="round"/>
         </svg>
-        <p class="label" style="color:var(--orange)">오늘의 바람 · 애월</p>
-        <div class="big">동풍 5m/s</div>
-        <p>맑음 · 12℃ · 습도 60%</p>
-        <div class="msg">서윤 님, 오늘은 애월에서 곽지 쪽으로 달리면<br>바람이 등을 밀어 줄 거예요.</div>
-        <button class="btn light" data-go="course">오늘의 바람 코스 보기</button>
+        <p class="label" style="color:var(--orange)">오늘의 바람 · 제주시 해안</p>
+        <div class="big">서풍 5m/s</div>
+        <p>맑음 · 9℃ · 해 지는 시각 17:29</p>
+        <div class="msg">위팅 님, 오늘 저녁은 용두암에서 동문시장 쪽으로 달리면 바람이 등을 밀어 줘요. 해안 산책로는 밤에도 밝아요.</div>
+        <button class="btn light" data-go="course">오늘 저녁 바람 코스 보기</button>
       </div>
 
       <div class="card" style="margin-top:14px">
         <button class="list-item" data-go="ticket">
           <div class="icon-circle">🎫</div>
-          <div class="grow"><strong>내 런 패스 · 애월 바다카페</strong><span class="s">오늘 11:00 · 짐 보관, 샤워, 라떼</span></div>
+          <div class="grow"><strong>내 런 패스 · 용두암 바람카페</strong><span class="s">오늘 17:45 · 가방 보관, 샤워, 음료</span></div>
           <span class="chip green">예약됨</span>
         </button>
       </div>
@@ -277,55 +277,56 @@
     <!-- 1. 일정 만들기: 조건 말하기 -->
     <section class="screen" data-screen="chat" data-title="다음 일정" data-tab="plan">
       <div class="chat" id="chat">
-        <div class="bubble ai">안녕하세요, 서윤 님! 여행 조건을 한 줄로 말해 주세요. 바람에 맞춰 달릴 길까지 같이 짜 둘게요.</div>
-        <div class="bubble me">2박 3일, 10km 러너, 애월 숙소. 마지막 날 체크아웃하고 달리고 싶어요</div>
-        <div class="bubble ai">좋아요! 셋째 날 오전에는 동풍이 예보돼 있어요. 애월에서 출발해 곽지까지 바람을 등지고 달리는 코스를 넣었어요. 짐은 출발 스테이션에 맡기면 돼요.
+        <p class="note" style="margin:0 0 10px">시안은 한국어 화면이에요. 실제로는 위팅 님이 고른 언어(English)로 답해요.</p>
+        <div class="bubble ai">안녕하세요, 위팅 님! 여행 조건을 한 줄로 말해 주세요. 어느 언어로 말해도 돼요. 바람에 맞춰 달릴 길과 그다음 갈 곳까지 같이 짜 둘게요.</div>
+        <div class="bubble me">4 nights in Tapdong with 2 friends. We want to run about 4km tonight, then have dinner at a market.</div>
+        <div class="bubble ai">좋아요! 오늘 저녁은 서풍이 불어요. 용두암에서 출발해 용연 구름다리와 탑동 해안 산책로를 지나 동문시장까지, 바람을 등지고 달리는 4km 코스를 넣었어요. 가로등이 이어지는 길이고, 도착 스테이션에서 씻고 바로 시장으로 가면 돼요.
           <div class="mini"><button class="btn" data-go="plan" style="padding:11px;margin-top:4px">일정 보기</button></div>
         </div>
       </div>
       <div class="composer">
-        <input id="chatInput" placeholder="예: 둘째 날 비 온대, 바꿔 줘" aria-label="메시지 입력">
+        <input id="chatInput" placeholder="예: It might rain tomorrow, change it" aria-label="메시지 입력">
         <button id="chatSend" aria-label="보내기">↑</button>
       </div>
     </section>
 
     <!-- 1. 일정 보기 -->
     <section class="screen" data-screen="plan" data-title="내 여행 일정" data-tab="plan">
-      <p class="label">2박 3일 · 애월</p>
-      <h2 class="title">서윤 님의 가벼운 제주</h2>
+      <p class="label">4박 5일 · 제주시 탑동 · 친구 셋</p>
+      <h2 class="title">위팅 님의 제주 저녁 러닝</h2>
       <p class="sub">달리는 날은 주황색으로 표시했어요</p>
 
       <div class="section-title">첫째 날</div>
       <div class="day">
-        <div class="slot"><time>14:00</time><span>제주공항 도착 · 애월 숙소 체크인</span></div>
-        <div class="slot"><time>17:30</time><span>한담 해안 산책로 노을 산책</span></div>
+        <div class="slot"><time>13:00</time><span>제주공항 도착 · 버스로 탑동 숙소 체크인</span></div>
+        <div class="slot"><time>17:00</time><span>탑동 광장 노을 구경</span></div>
       </div>
 
-      <div class="section-title">둘째 날</div>
-      <div class="day">
-        <div class="slot"><time>10:00</time><span>새별오름 걷기</span></div>
-        <div class="slot"><time>13:00</time><span>애월 고기국수 점심</span></div>
-      </div>
-
-      <div class="section-title">셋째 날 · 달리는 날 <span class="chip">동풍</span></div>
+      <div class="section-title">둘째 날 · 달리는 날 <span class="chip">서풍</span></div>
       <div class="day run">
-        <div class="slot"><time>11:00</time><button data-go="station">애월 바다카페 스테이션에 짐 맡기기 ›</button></div>
-        <div class="slot"><time>11:15</time><button data-go="course">애월 → 곽지 바람 코스 7km ›</button></div>
-        <div class="slot"><time>12:00</time><span>곽지 스테이션 샤워 · 라떼</span></div>
-        <div class="slot"><time>13:30</time><span>공항으로 이동</span></div>
+        <div class="slot"><time>10:30</time><span>버스로 함덕 해변 · 해변 카페</span></div>
+        <div class="slot"><time>17:45</time><button data-go="station">택시 5분 · 용두암 바람카페 스테이션에 가방 맡기기 ›</button></div>
+        <div class="slot"><time>18:00</time><button data-go="course">용두암 → 동문시장 저녁 바람 코스 4km ›</button></div>
+        <div class="slot"><time>18:30</time><span>동문 러너스 라운지 샤워 · 음료</span></div>
+        <div class="slot"><time>19:00</time><span>걸어서 3분 · 동문시장 야시장 저녁</span></div>
       </div>
 
-      <p class="sub" style="margin-top:8px">☔ 셋째 날 아침에 날씨를 다시 보고, 비나 강풍이면 코스를 바꿔 알려 드려요</p>
+      <div class="section-title">셋째 날</div>
+      <div class="day">
+        <div class="slot"><time>10:00</time><span>버스로 성산일출봉</span></div>
+      </div>
 
-      <button class="btn" data-go="ticketBuy">셋째 날 런 패스 예약하기</button>
+      <p class="sub" style="margin-top:8px">☔ 둘째 날 오후에 날씨를 다시 보고, 비나 강풍이면 코스를 바꿔 알려 드려요</p>
+
+      <button class="btn" data-go="ticketBuy">둘째 날 런 패스 예약하기</button>
       <button class="btn ghost" data-go="chat">대화로 일정 고치기</button>
     </section>
 
     <!-- 2. 코스 -->
     <section class="screen dark" data-screen="course" data-title="바람·체력 맞춤 코스" data-tab="course" data-dark="1">
-      <p class="label">동풍 5m/s · 바람을 등지고 서쪽으로</p>
-      <h2 class="title">애월 → 곽지 해안 코스</h2>
-      <p class="sub">출발 애월 바다카페 · 도착 곽지 서핑숍 스테이션</p>
+      <p class="label">서풍 5m/s · 바람을 등지고 동쪽으로 · 해 진 뒤</p>
+      <h2 class="title">용두암 → 동문시장 저녁 코스</h2>
+      <p class="sub">출발 용두암 바람카페 · 도착 동문 러너스 라운지 스테이션</p>
 
       <div class="map" style="margin-top:14px">
         <svg viewBox="0 0 340 220" aria-label="코스 지도">
@@ -333,40 +334,40 @@
           <path d="M0 120 C40 112 70 128 110 118 S180 96 220 108 S290 124 340 104 L340 220 L0 220 Z" fill="#2b4a3a"/>
           <path d="M0 120 C40 112 70 128 110 118 S180 96 220 108 S290 124 340 104" fill="none" stroke="#5f7d6c" stroke-width="2"/>
           <g stroke="#f2a57e" stroke-width="2" stroke-linecap="round" opacity=".75" fill="none">
-            <path d="M300 40 h-40 m8 -6 l-8 6 l8 6"/>
-            <path d="M220 62 h-40 m8 -6 l-8 6 l8 6"/>
-            <path d="M130 40 h-40 m8 -6 l-8 6 l8 6"/>
+            <path d="M260 40 h40 m-8 -6 l8 6 l-8 6"/>
+            <path d="M180 62 h40 m-8 -6 l8 6 l-8 6"/>
+            <path d="M90 40 h40 m-8 -6 l8 6 l-8 6"/>
           </g>
-          <text x="210" y="26" fill="#f2a57e" font-size="11" font-weight="700">바람 ←</text>
+          <text x="210" y="26" fill="#f2a57e" font-size="11" font-weight="700">바람 →</text>
           <path id="routePath" d="M290 120 C260 126 240 112 215 114 S170 104 140 112 S90 128 58 126" fill="none" stroke="#f2a57e" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 0"/>
-          <circle cx="290" cy="120" r="9" fill="#fff"/><circle cx="290" cy="120" r="4" fill="#17252b"/>
+          <circle cx="290" cy="120" r="9" fill="#f2a57e"/><circle cx="290" cy="120" r="4" fill="#17252b"/>
           <circle cx="175" cy="107" r="6" fill="#fff"/>
-          <circle cx="58" cy="126" r="9" fill="#f2a57e"/><circle cx="58" cy="126" r="4" fill="#17252b"/>
-          <text x="268" y="150" fill="#fff" font-size="12" font-weight="700">애월 출발</text>
-          <text x="150" y="138" fill="#dfe7e9" font-size="11">한담 해안</text>
-          <text x="30" y="156" fill="#fff" font-size="12" font-weight="700">곽지 도착</text>
+          <circle cx="58" cy="126" r="9" fill="#fff"/><circle cx="58" cy="126" r="4" fill="#17252b"/>
+          <text x="238" y="150" fill="#fff" font-size="12" font-weight="700">동문시장 도착</text>
+          <text x="140" y="138" fill="#dfe7e9" font-size="11">용연 · 탑동</text>
+          <text x="22" y="156" fill="#fff" font-size="12" font-weight="700">용두암 출발</text>
           <text x="20" y="205" fill="#9fb3b9" font-size="10">바다는 위쪽(북쪽) · 예시 지도</text>
         </svg>
       </div>
 
       <div class="section-title">내 체력에 맞추기</div>
       <div class="seg" id="levelSeg">
-        <button data-level="beginner">초보</button>
-        <button data-level="mid" class="on">중급</button>
-        <button data-level="pro">마라토너</button>
+        <button data-level="beginner">짧게</button>
+        <button data-level="mid" class="on">보통</button>
+        <button data-level="pro">길게</button>
       </div>
       <div class="stats">
-        <div class="stat"><b id="stDist">7km</b><small>거리</small></div>
-        <div class="stat"><b id="stTime">45분</b><small>예상 시간</small></div>
-        <div class="stat"><b id="stUp">12m</b><small>오르막</small></div>
+        <div class="stat"><b id="stDist">4km</b><small>거리</small></div>
+        <div class="stat"><b id="stTime">26분</b><small>예상 시간</small></div>
+        <div class="stat"><b id="stUp">6m</b><small>오르막</small></div>
       </div>
 
       <div class="section-title">안전 정보</div>
       <div class="card">
         <ul class="safety">
-          <li>전 구간 인도 또는 해안 산책로예요</li>
-          <li>화장실 3곳 · 편의점 2곳 · 급수 지점 1곳</li>
-          <li>한담 해안 2.5km 지점에서 쉬어 갈 수 있어요</li>
+          <li>전 구간 인도 또는 해안 산책로, 가로등이 이어져 밤에도 밝아요</li>
+          <li>화장실 3곳 · 편의점 4곳 · 급수 지점 1곳</li>
+          <li>용연 구름다리 1.2km 지점에서 쉬어 갈 수 있어요</li>
         </ul>
       </div>
 
@@ -377,7 +378,7 @@
 
     <!-- 3. 스테이션 지도 -->
     <section class="screen" data-screen="stations" data-title="스테이션" data-tab="station">
-      <p class="label">애월 근처 · 3곳</p>
+      <p class="label">제주시 해안 · 3곳</p>
       <h2 class="title">짐은 여기 두고 가볍게</h2>
       <p class="sub">샤워와 사물함 남은 자리를 바로 볼 수 있어요</p>
       <div class="seg light" id="actSeg" style="margin-top:12px">
@@ -389,17 +390,17 @@
       <div class="card" style="margin-top:14px">
         <button class="list-item" data-go="station">
           <div class="icon-circle">☕</div>
-          <div class="grow"><strong>애월 바다카페</strong><span class="s">카페 · 0.4km · 샤워 3 · 사물함 8</span></div>
+          <div class="grow"><strong>용두암 바람카페</strong><span class="s">카페 · 0.3km · 샤워 2 · 사물함 6</span></div>
           <span class="chip green">출발 추천</span>
         </button>
         <button class="list-item" data-go="station">
           <div class="icon-circle">🏠</div>
-          <div class="grow"><strong>한담 바람 게스트하우스</strong><span class="s">게스트하우스 · 2.6km · 샤워 1 · 사물함 4</span></div>
+          <div class="grow"><strong>탑동 바다 게스트하우스</strong><span class="s">게스트하우스 · 2.1km · 샤워 1 · 사물함 4</span></div>
           <span class="chev">›</span>
         </button>
         <button class="list-item" data-go="station">
-          <div class="icon-circle">🏄</div>
-          <div class="grow"><strong>곽지 서핑숍</strong><span class="s">서핑숍 · 7.1km · 샤워 4 · 사물함 10 · 서핑 슈트 대여</span></div>
+          <div class="icon-circle">🏃</div>
+          <div class="grow"><strong>동문 러너스 라운지</strong><span class="s">라운지 · 4.0km · 샤워 4 · 사물함 12 · 동문시장 3분</span></div>
           <span class="chip">도착 추천</span>
         </button>
       </div>
@@ -409,20 +410,21 @@
     <!-- 3. 스테이션 상세 -->
     <section class="screen" data-screen="station" data-title="스테이션 상세" data-tab="station">
       <p class="label">카페 스테이션 · 출발 추천</p>
-      <h2 class="title">애월 바다카페</h2>
-      <p class="sub">매일 08:00 ~ 20:00 · 애월 해안도로</p>
+      <h2 class="title">용두암 바람카페</h2>
+      <p class="sub">매일 08:00 ~ 21:00 · 용두암 입구 · English · 中文 OK</p>
 
       <div class="avail">
-        <div><small class="sub">샤워실</small><br><b>3</b> <small class="sub">자리 남음</small></div>
-        <div><small class="sub">사물함</small><br><b>8</b> <small class="sub">칸 남음</small></div>
+        <div><small class="sub">샤워실</small><br><b>2</b> <small class="sub">자리 남음</small></div>
+        <div><small class="sub">사물함</small><br><b>6</b> <small class="sub">칸 남음</small></div>
       </div>
 
       <div class="card">
-        <div class="check"><span class="ok">✓</span>캐리어 보관 (도착 스테이션까지 이동 가능)</div>
+        <div class="check"><span class="ok">✓</span>가방 보관 (도착 스테이션까지 이동 가능)</div>
         <div class="check"><span class="ok">✓</span>러닝화 · 러닝복 대여</div>
         <div class="check"><span class="ok">✓</span>등산화 · 스틱 대여 (오름 걷기도 같은 패스로)</div>
         <div class="check"><span class="ok">✓</span>수건 · 샤워 용품</div>
-        <div class="check"><span class="ok">✓</span>런 패스 라떼 한 잔</div>
+        <div class="check"><span class="ok">✓</span>런 패스 음료 한 잔</div>
+        <div class="check"><span class="ok">✓</span>영어 · 중국어 안내</div>
       </div>
 
       <button class="btn" data-go="ticketBuy">런 패스 예약하기</button>
@@ -431,24 +433,24 @@
 
     <!-- 3. 런 패스 결제·예약 -->
     <section class="screen" data-screen="ticketBuy" data-title="런 패스 예약" data-tab="station">
-      <p class="label">셋째 날 · 애월 바다카페 출발</p>
+      <p class="label">둘째 날 · 용두암 바람카페 출발</p>
       <h2 class="title">런 패스 1회권</h2>
-      <p class="sub">짐 보관 · 샤워 · 라떼 한 잔이 들어 있어요</p>
+      <p class="sub">가방 보관 · 샤워 · 음료 한 잔이 들어 있어요</p>
 
-      <div class="section-title">짐 맡길 시간</div>
+      <div class="section-title">가방 맡길 시간</div>
       <div class="times" id="times">
-        <button>10:00</button>
-        <button class="on">11:00</button>
-        <button>12:00</button>
-        <button disabled>13:00</button>
-        <button>14:00</button>
-        <button>15:00</button>
+        <button>16:00</button>
+        <button>17:00</button>
+        <button class="on">17:45</button>
+        <button disabled>18:30</button>
+        <button>19:00</button>
+        <button>20:00</button>
       </div>
 
       <div class="section-title">함께 신청</div>
       <div class="card">
-        <label class="check"><input type="checkbox" checked> 도착 스테이션(곽지)으로 짐 옮기기</label>
-        <label class="check"><input type="checkbox"> 러닝화 대여 (250mm)</label>
+        <label class="check"><input type="checkbox" checked> 도착 스테이션(동문)으로 가방 옮기기</label>
+        <label class="check"><input type="checkbox"> 러닝화 대여 (240mm)</label>
         <label class="check"><input type="checkbox"> 등산화 · 스틱 대여 (오름 걷기)</label>
       </div>
 
@@ -457,7 +459,7 @@
       </div>
 
       <button class="btn" id="payBtn">예약하기</button>
-      <p class="note">시안 화면이라 실제 결제는 일어나지 않아요<br>금액은 설문에서 가장 많이 고른 1만~1만 5천 원 구간에 맞춘 예시예요</p>
+      <p class="note">시안 화면이라 실제 결제는 일어나지 않아요 · 해외 카드 결제 가능<br>금액은 설문에서 가장 많이 고른 1만~1만 5천 원 구간에 맞춘 예시예요</p>
     </section>
 
     <!-- 3. 내 예약 · QR -->
@@ -470,8 +472,8 @@
       <div class="qr"><svg id="qrSvg" viewBox="0 0 25 25" shape-rendering="crispEdges"></svg></div>
 
       <div class="card">
-        <div class="list-item"><div class="grow"><strong>애월 바다카페</strong><span class="s">출발 · 11:00 짐 맡기기 · 사물함 4번</span></div></div>
-        <div class="list-item"><div class="grow"><strong>곽지 서핑숍</strong><span class="s">도착 · 샤워 · 라떼 · 짐 찾기</span></div></div>
+        <div class="list-item"><div class="grow"><strong>용두암 바람카페</strong><span class="s">출발 · 17:45 가방 맡기기 · 사물함 4번</span></div></div>
+        <div class="list-item"><div class="grow"><strong>동문 러너스 라운지</strong><span class="s">도착 · 샤워 · 음료 · 가방 찾기</span></div></div>
       </div>
 
       <button class="btn" data-go="done">달리기 끝! 기록 받기</button>
@@ -482,38 +484,39 @@
     <section class="screen dark" data-screen="done" data-title="달리기 완료" data-tab="card" data-dark="1">
       <div style="text-align:center;padding-top:30px">
         <div style="font-size:54px">🏁</div>
-        <h2 class="title">수고했어요, 서윤 님!</h2>
-        <p class="sub">바람이 7km 내내 등을 밀어 줬어요.<br>샤워하고 라떼 받으러 가요.</p>
+        <h2 class="title">수고했어요, 위팅 님!</h2>
+        <p class="sub">바람이 4km 내내 등을 밀어 줬어요.<br>샤워하고 동문시장 저녁 먹으러 가요.</p>
       </div>
       <div class="stats" style="margin-top:24px">
-        <div class="stat"><b>7.0km</b><small>거리</small></div>
-        <div class="stat"><b>42분</b><small>시간</small></div>
-        <div class="stat"><b>6'00"</b><small>평균 페이스</small></div>
+        <div class="stat"><b>4.0km</b><small>거리</small></div>
+        <div class="stat"><b>26분</b><small>시간</small></div>
+        <div class="stat"><b>6'30"</b><small>평균 페이스</small></div>
       </div>
-      <button class="btn light" data-go="card">러닝 카드 만들기</button>
+      <button class="btn light" data-go="plan">다음 일정 보기 · 동문시장 저녁</button>
+      <button class="btn ghost" data-go="card">러닝 카드 미리 보기 (있으면 좋음)</button>
     </section>
 
     <!-- 있으면 좋음: 러닝 카드 -->
     <section class="screen" data-screen="card" data-title="러닝 카드" data-tab="card">
       <span class="later-note">있으면 좋음 기능 미리 보기예요. 첫 버전은 달린 기록 저장까지만 해요.</span>
       <div class="run-card">
-        <div class="head"><p class="label" style="color:var(--orange)">RUNSTATION JEJU</p><b>애월 → 곽지 해안 런</b></div>
+        <div class="head"><p class="label" style="color:var(--orange)">RUNSTATION JEJU</p><b>용두암 → 동문시장 저녁 런</b></div>
         <svg viewBox="0 0 340 170" style="display:block;width:100%">
           <path d="M0 92 C40 84 70 100 110 90 S180 68 220 80 S290 96 340 76 L340 170 L0 170 Z" fill="#22363e"/>
           <path d="M290 92 C260 98 240 84 215 86 S170 76 140 84 S90 100 58 98" fill="none" stroke="#f2a57e" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="290" cy="92" r="7" fill="#fff"/><circle cx="58" cy="98" r="8" fill="#f2a57e"/>
+          <circle cx="290" cy="92" r="8" fill="#f2a57e"/><circle cx="58" cy="98" r="7" fill="#fff"/>
           <g stroke="#f2a57e" stroke-width="2" stroke-linecap="round" opacity=".5" fill="none">
-            <path d="M270 34 h-34 m7 -5 l-7 5 l7 5"/><path d="M150 46 h-34 m7 -5 l-7 5 l7 5"/>
+            <path d="M236 34 h34 m-7 -5 l7 5 l-7 5"/><path d="M116 46 h34 m-7 -5 l7 5 l-7 5"/>
           </g>
-          <text x="260" y="122" fill="#c9d4d7" font-size="11">애월 바다카페</text>
-          <text x="30" y="128" fill="#c9d4d7" font-size="11">곽지 서핑숍</text>
+          <text x="244" y="122" fill="#c9d4d7" font-size="11">동문 러너스 라운지</text>
+          <text x="24" y="128" fill="#c9d4d7" font-size="11">용두암 바람카페</text>
         </svg>
         <div class="foot">
-          <div class="wind-line">오늘 동풍 등지고 7km</div>
+          <div class="wind-line">오늘 서풍 등지고 4km · 해 진 뒤 18:00</div>
           <div class="meta">
-            <div><b>42분</b>시간</div>
-            <div><b>6'00"</b>페이스</div>
-            <div><b>라떼</b>곽지 서핑숍</div>
+            <div><b>26분</b>시간</div>
+            <div><b>6'30"</b>페이스</div>
+            <div><b>야시장</b>동문시장 저녁</div>
           </div>
         </div>
       </div>
@@ -525,9 +528,9 @@
     <!-- 4. 나도 이 코스로 (친구 화면) -->
     <section class="screen" data-screen="friend" data-title="공유받은 카드" data-tab="card">
       <div class="card">
-        <p class="label">서윤 님이 보낸 러닝 카드</p>
-        <b style="font-size:18px">애월 → 곽지 해안 런 · 7km</b>
-        <p class="sub" style="margin-top:4px">동풍 등지고 42분 · 곽지 서핑숍에서 라떼</p>
+        <p class="label">위팅 님이 보낸 러닝 카드</p>
+        <b style="font-size:18px">용두암 → 동문시장 저녁 런 · 4km</b>
+        <p class="sub" style="margin-top:4px">서풍 등지고 26분 · 동문시장 야시장에서 저녁</p>
       </div>
       <div class="card" style="text-align:center">
         <h2 class="title">나도 이 코스로 달려 볼래</h2>
@@ -543,7 +546,7 @@
       <b style="font-size:16px">러닝 카드 공유</b>
       <div class="share-grid">
         <button data-share="인스타그램 스토리"><span class="ic" style="background:linear-gradient(135deg,#f2a57e,#c2552d)">IG</span>스토리</button>
-        <button data-share="카카오톡"><span class="ic" style="background:#f7d64a;color:#3a2e00">TALK</span>카카오톡</button>
+        <button data-share="LINE"><span class="ic" style="background:#06c755">LINE</span>LINE</button>
         <button data-share="링크"><span class="ic" style="background:var(--navy)">🔗</span>링크 복사</button>
       </div>
       <button class="btn ghost" id="sheetClose">닫기</button>
@@ -605,9 +608,9 @@
 
   // 체력 수준
   const levels = {
-    beginner: ['3km', '22분', '4m'],
-    mid: ['7km', '45분', '12m'],
-    pro: ['14km', '75분', '38m']
+    beginner: ['2.5km', '17분', '3m'],
+    mid: ['4km', '26분', '6m'],
+    pro: ['8km', '52분', '24m']
   };
   document.getElementById('actSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
