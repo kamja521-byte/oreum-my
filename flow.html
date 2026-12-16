@@ -30,8 +30,8 @@
     font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
     line-height: 1.5;
   }
-  .wrap { max-width: 1240px; margin: 0 auto; }
-  header { margin-bottom: 22px; }
+  .wrap { max-width: 1380px; margin: 0 auto; }
+  header { margin-bottom: 20px; }
   .eyebrow { color: var(--accent); font-weight: 700; font-size: 14px; margin: 0 0 6px; }
   h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.02em; }
   .desc { margin: 0; color: var(--muted); font-size: 15px; }
@@ -43,60 +43,56 @@
   .sw.solid { border: 2px solid var(--ink); }
   .sw.dash { border: 2px dashed var(--muted); }
   .sw.band { background: repeating-linear-gradient(135deg, #dcebf2 0 8px, #eef5f8 8px 16px); border: 1px solid #b9d3de; }
-  .sw.line { height: 0; border-radius: 0; border-top: 5px solid var(--route); background: none; }
-  .sw.line.dash { border-top: 5px dashed var(--route); border-left: 0; border-right: 0; border-bottom: 0; opacity: .6; }
 
-  /* 그림 판 */
-  .map {
-    position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-    padding: 0 22px 26px; overflow: hidden;
-  }
+  /* 두 안을 나란히 */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  .plan { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+  .plan-head { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); }
+  .plan-head .badge { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; border-radius: 6px; padding: 2px 9px; margin-bottom: 6px; }
+  .plan-a .badge { background: var(--route); }
+  .plan-b .badge { background: var(--sea); }
+  .plan-head h2 { margin: 0 0 4px; font-size: 21px; letter-spacing: -0.01em; }
+  .plan-head p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .plan-head .tabs { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
+  .plan-head .tabs span.t { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 1px 10px; color: var(--ink); font-weight: 700; }
+  .plan-body { padding: 0 22px 22px; }
 
-  /* 기능 3: 모든 화면에 깔리는 언어 층 */
+  /* 기능 3: 모든 화면에 깔리는 언어 층 (A) */
   .lang {
-    margin: 0 -22px 0; padding: 12px 22px;
+    margin: 0 -22px 0; padding: 11px 22px;
     background: repeating-linear-gradient(135deg, #dcebf2 0 10px, #eef5f8 10px 20px);
     border-bottom: 1px solid #b9d3de;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
   }
   .lang .tag { font-size: 12px; font-weight: 700; color: #fff; background: var(--sea); border-radius: 6px; padding: 2px 8px; }
-  .lang strong { font-size: 16px; color: var(--sea); }
+  .lang strong { font-size: 15px; color: var(--sea); }
   .lang .chips { display: flex; gap: 6px; }
-  .lang .chips span { font-size: 13px; font-weight: 700; background: #fff; border: 1px solid #b9d3de; border-radius: 999px; padding: 2px 10px; color: var(--sea); }
-  .lang p { margin: 0; font-size: 13px; color: #36505c; flex: 1 1 320px; }
+  .lang .chips span { font-size: 12.5px; font-weight: 700; background: #fff; border: 1px solid #b9d3de; border-radius: 999px; padding: 1px 9px; color: var(--sea); }
+  .lang p { margin: 0; font-size: 12.8px; color: #36505c; flex: 1 1 100%; }
 
-  /* 노선 */
-  .route {
-    position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
-    padding-top: 64px;
+  /* A: 세로 노선 */
+  .route { position: relative; display: grid; grid-template-columns: 1fr; gap: 24px; padding: 22px 0 0 50px; }
+  .route-note { font-size: 12.5px; color: var(--muted); margin: 14px 0 -8px 50px; }
+  .route-note b { color: var(--sea); }
+  .stop { position: relative; z-index: 1; }
+  /* 정류장마다 다음 정류장까지 선. 다음 일정 → 러닝 카드 구간만 점선 */
+  .stop:not(.s-card)::after {
+    content: ""; position: absolute; left: -37px; top: 17px; bottom: -41px;
+    border-left: 8px solid var(--route); z-index: -1;
   }
-  /* 다섯 칸의 가운데: 10%, 30%, 50%, 70%, 90% (gap 보정은 눈으로 맞춤) */
-  .track { position: absolute; top: 82px; height: 0; }
-  .track.solid { left: 10%; width: 60%; border-top: 8px solid var(--route); border-radius: 4px; }
-  .track.dash { left: 70%; width: 20%; border-top: 8px dashed var(--route); opacity: .55; }
-  .wind {
-    position: absolute; top: 34px; left: 22%; width: 44%;
-    font-size: 12.5px; color: var(--muted); text-align: center; letter-spacing: .02em;
-  }
-  .wind b { color: var(--sea); }
-  .wind .arrows { display: block; color: #9cc0d0; font-size: 15px; letter-spacing: 8px; line-height: 1; margin-top: 2px; }
-
-  .stop { position: relative; display: flex; flex-direction: column; align-items: stretch; z-index: 1; }
-  .dot {
-    width: 34px; height: 34px; margin: 0 auto 14px; border-radius: 50%;
-    background: #fff; border: 6px solid var(--ink);
-  }
+  .s-plan::after { border-left-style: dashed !important; opacity: .55; }
+  .dot { position: absolute; left: -50px; top: 0; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 6px solid var(--ink); }
   .s-home .dot { border-color: var(--c-home); }
   .s-course .dot { border-color: var(--c-course); }
   .s-station .dot { border-color: var(--c-station); }
   .s-plan .dot { border-color: var(--c-plan); }
   .s-card .dot { border: 5px dashed var(--c-card); }
 
-  .menu { border-radius: 12px; padding: 12px 12px 11px; color: #fff; text-align: center; }
-  .menu .num { font-size: 11.5px; font-weight: 700; opacity: .85; }
-  .menu strong { display: block; font-size: 18px; margin: 1px 0; }
-  .menu small { display: block; font-size: 12.5px; opacity: .92; }
-  .menu .q { display: inline-block; margin-top: 6px; font-size: 11.5px; background: rgba(255,255,255,.18); border-radius: 6px; padding: 1px 8px; }
+  .menu { border-radius: 12px; padding: 9px 14px; color: #fff; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  .menu .num { font-size: 11.5px; font-weight: 700; opacity: .85; flex-basis: 100%; }
+  .menu strong { font-size: 17px; }
+  .menu small { font-size: 12.5px; opacity: .92; }
+  .menu .q { margin-left: auto; font-size: 11.5px; background: rgba(255,255,255,.18); border-radius: 6px; padding: 1px 8px; }
   .s-home .menu { background: var(--c-home); }
   .s-course .menu { background: var(--c-course); }
   .s-station .menu { background: var(--c-station); }
@@ -104,46 +100,57 @@
   .s-card .menu { background: #fff; color: var(--c-card); border: 2px dashed var(--c-card); }
   .s-card .menu .q { background: #f8e6dd; }
 
-  .screens { list-style: none; margin: 0; padding: 14px 0 0 18px; position: relative; }
-  .screens::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 24px; width: 2px; background: var(--line); }
-  .screens li { position: relative; margin-bottom: 10px; }
-  .screens li::before { content: ""; position: absolute; left: -10px; top: 20px; width: 10px; height: 2px; background: var(--line); }
-  .screens li.opt::before { background: none; border-top: 2px dashed var(--line); height: 0; }
-  .screen { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
-  .screen strong { display: block; font-size: 14px; }
-  .screen p { margin: 2px 0 0; font-size: 12.3px; color: var(--muted); }
+  .screens { list-style: none; margin: 0; padding: 10px 0 0 18px; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .screens::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 18px; width: 2px; background: var(--line); }
+  .screen { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; height: 100%; }
+  .screen strong { display: block; font-size: 13.5px; }
+  .screen p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
   .s-home .screen { border-left: 4px solid var(--c-home); }
   .s-course .screen { border-left: 4px solid var(--c-course); }
   .s-station .screen { border-left: 4px solid var(--c-station); }
   .s-plan .screen { border-left: 4px solid var(--c-plan); }
   .screen.opt, .s-card .screen { border: 2px dashed #b8b2a6; border-left-width: 2px; background: #fbfaf7; }
-  .screen .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--muted); background: #eeebe4; border-radius: 5px; padding: 0 6px; margin-bottom: 3px; }
-  .link {
-    display: inline-block; margin-top: 5px; font-size: 11.5px; font-weight: 700;
-    color: var(--accent); background: #f8e6dd; border-radius: 6px; padding: 1px 7px;
-  }
+  .screen .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--muted); background: #eeebe4; border-radius: 5px; padding: 0 6px; margin-bottom: 2px; }
+  .link { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--accent); background: #f8e6dd; border-radius: 6px; padding: 0 7px; }
 
-  /* 아래 설명 */
-  .why { margin: 22px 0 0; padding: 18px 22px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
-  .why h2 { margin: 0 0 8px; font-size: 17px; }
-  .why ol { margin: 0; padding-left: 20px; font-size: 14.5px; }
-  .why li { margin-bottom: 4px; }
-  .why .tabs { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  /* B: 마인드맵 */
+  .mind { display: block; width: 100%; height: auto; margin-top: 10px; }
+  .mind text { font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  .b-list { margin: 6px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .b-list li { font-size: 12.3px; color: var(--muted); background: var(--bg); border-radius: 10px; padding: 8px 11px; }
+  .b-list li b { color: var(--ink); display: block; font-size: 13px; }
+
+  /* 이유 */
+  .why { margin-top: 16px; padding: 14px 16px; background: var(--bg); border-radius: 12px; }
+  .why h3 { margin: 0 0 6px; font-size: 15px; }
+  .why ol { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .why li { margin-bottom: 3px; }
+
+  /* 비교표 */
+  .vs { margin-top: 22px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px 22px; }
+  .vs h2 { margin: 0 0 12px; font-size: 19px; }
+  .vs table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .vs th, .vs td { text-align: left; vertical-align: top; padding: 10px 12px; border-top: 1px solid var(--border); }
+  .vs thead th { border-top: 0; font-size: 14px; }
+  .vs thead th.a { color: var(--route); }
+  .vs thead th.b { color: var(--sea); }
+  .vs tbody th { width: 140px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .vs td ul { margin: 0; padding-left: 16px; }
+  .vs td li { margin-bottom: 3px; }
+  .vs .good { color: #2e6b47; font-weight: 700; }
+  .vs .bad { color: #a23b25; font-weight: 700; }
+  .pick { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #fdf1ea; font-size: 14px; }
 
   footer { margin-top: 18px; font-size: 12.5px; color: var(--muted); }
 
-  /* 좁은 화면: 노선을 세로로 */
-  @media (max-width: 980px) {
-    body { padding: 28px 14px 40px; }
-    .route { grid-template-columns: 1fr; gap: 26px; padding-top: 20px; padding-left: 46px; }
-    .track, .wind { display: none; }
-    /* 정류장마다 다음 정류장까지 선을 그어요. 다음 일정 → 러닝 카드 구간만 점선 */
-    .stop:not(.s-card)::after {
-      content: ""; position: absolute; left: -33px; top: 17px; bottom: -43px;
-      border-left: 8px solid var(--route); z-index: -1;
-    }
-    .s-plan::after { border-left-style: dashed !important; opacity: .55; }
-    .dot { position: absolute; left: -46px; top: 0; margin: 0; }
+  @media (max-width: 1150px) {
+    .compare { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    body { padding: 24px 12px 40px; }
+    .screens, .b-list { grid-template-columns: 1fr; }
+    .vs { padding: 16px 12px; overflow-x: auto; }
+    .vs tbody th { white-space: normal; width: 80px; }
   }
 </style>
 </head>
@@ -152,124 +159,264 @@
 
 <header>
   <p class="eyebrow">런스테이션 제주 · '꼭 필요' 기능 4개 + '있으면 좋음' 3개 (점선)</p>
-  <h1>메뉴 구조도: 러닝 노선도</h1>
-  <p class="desc">핵심 페르소나 <b>린위팅(해외에서 온 여행자)</b>이 하루 저녁 달리는 순서대로 메뉴를 한 줄 노선 위에 놓았어요. 큰 정류장이 메뉴(하단 탭), 아래로 달린 상자가 그 메뉴의 화면이에요.</p>
+  <h1>메뉴 구조도 추천 두 가지</h1>
+  <p class="desc">같은 기능을 서로 다른 방식으로 묶은 두 가지 메뉴 구성이에요. 둘 다 핵심 페르소나 <b>린위팅(해외에서 온 여행자)</b>이 "오늘 저녁 어디서 달리고, 씻고, 뭘 먹지?"를 푸는 데 맞췄어요.</p>
 </header>
 
 <ul class="legend">
-  <li><span class="sw solid"></span>꼭 필요 기능의 메뉴·화면</li>
+  <li><span class="sw solid"></span>꼭 필요 기능</li>
   <li><span class="sw dash"></span>있으면 좋음 기능 (나중에 붙일 자리)</li>
-  <li><span class="sw band"></span>모든 화면에 깔리는 기능</li>
-  <li><span class="sw line"></span>달리는 순서 (점선 구간은 있으면 좋음)</li>
+  <li><span class="sw band"></span>모든 화면에 깔리는 기능 (영어·중국어 안내)</li>
 </ul>
 
-<main class="map">
+<div class="compare">
 
-  <div class="lang">
-    <span class="tag">꼭 필요 · 기능 3</span>
-    <strong>영어 · 중국어 안내</strong>
-    <span class="chips"><span>EN</span><span>中文</span><span>한국어</span></span>
-    <p>메뉴 하나가 아니라 노선 전체를 덮는 층이에요. 처음 열 때 언어를 고르면 코스·스테이션·결제·일정이 모두 그 언어로 나오고, 지명은 한국어 표기를 함께 적어 현지 표지판과 맞춰 볼 수 있어요.</p>
-  </div>
-
-  <div class="route">
-    <div class="track solid"></div>
-    <div class="track dash"></div>
-    <div class="wind">바람을 등지고 편도로 <b>출발 스테이션 → 도착 스테이션</b><span class="arrows">› › › › › › › › › ›</span></div>
-
-    <!-- 홈 -->
-    <section class="stop s-home">
-      <div class="dot"></div>
-      <div class="menu">
-        <div class="num">출발</div>
-        <strong>홈</strong>
-        <small>오늘 어디서 달릴까?</small>
-        <span class="q">Where should I run tonight?</span>
+  <!-- ───────── 추천 A ───────── -->
+  <article class="plan plan-a">
+    <div class="plan-head">
+      <span class="badge">추천 A · 러닝 노선도</span>
+      <h2>달리는 순서대로 메뉴 4개</h2>
+      <p>메뉴를 코스 → 스테이션 → 다음 일정, 하루 동선 순서대로 한 줄에 놓았어요.</p>
+      <div class="tabs">하단 탭 <span class="t">홈</span><span class="t">코스</span><span class="t">스테이션</span><span class="t">다음 일정</span></div>
+    </div>
+    <div class="plan-body">
+      <div class="lang">
+        <span class="tag">꼭 필요 · 기능 3</span>
+        <strong>영어 · 중국어 안내</strong>
+        <span class="chips"><span>EN</span><span>中文</span><span>한국어</span></span>
+        <p>노선 전체를 덮는 층이에요. 처음 고른 언어로 모든 메뉴가 나오고, 지명은 한국어 표기를 함께 적어요.</p>
       </div>
-      <ul class="screens">
-        <li><div class="screen"><strong>언어 고르기</strong><p>처음 열 때 한 번 · EN / 中文 / 한국어</p></div></li>
-        <li><div class="screen"><strong>한 줄 입력창</strong><p>"탑동 숙소, 저녁에 5km, 그다음 저녁 먹기"</p><span class="link">→ 다음 일정으로</span></div></li>
-        <li><div class="screen"><strong>오늘의 바람 · 해 지는 시각</strong><p>지금 달리기 좋은 방향과 시간</p><span class="link">→ 코스로</span></div></li>
-        <li><div class="screen"><strong>내 런 패스</strong><p>오늘 예약과 QR 바로 열기</p></div></li>
-      </ul>
-    </section>
 
-    <!-- 코스 -->
-    <section class="stop s-course">
-      <div class="dot"></div>
-      <div class="menu">
-        <div class="num">메뉴 1 · 기능 2</div>
-        <strong>코스</strong>
-        <small>체력 맞춤 편도 코스</small>
-        <span class="q">어디서 달리지?</span>
+      <p class="route-note">바람을 등지고 편도로 <b>출발 스테이션 → 도착 스테이션</b> ↓</p>
+      <div class="route">
+        <section class="stop s-home">
+          <div class="dot"></div>
+          <div class="menu"><span class="num">출발</span><strong>홈</strong><small>오늘 어디서 달릴까?</small><span class="q">Where should I run tonight?</span></div>
+          <ul class="screens">
+            <li><div class="screen"><strong>언어 고르기</strong><p>처음 열 때 한 번</p></div></li>
+            <li><div class="screen"><strong>한 줄 입력창</strong><p>"탑동, 저녁 5km, 그다음 저녁"</p><span class="link">→ 다음 일정</span></div></li>
+            <li><div class="screen"><strong>오늘의 바람 · 해 지는 시각</strong><p>달리기 좋은 방향과 시간</p><span class="link">→ 코스</span></div></li>
+            <li><div class="screen"><strong>내 런 패스</strong><p>오늘 예약과 QR</p></div></li>
+          </ul>
+        </section>
+
+        <section class="stop s-course">
+          <div class="dot"></div>
+          <div class="menu"><span class="num">메뉴 1 · 기능 2</span><strong>코스</strong><small>체력 맞춤 편도 코스</small><span class="q">어디서 달리지?</span></div>
+          <ul class="screens">
+            <li><div class="screen"><strong>체력 고르기</strong><p>3km · 5km · 8km 이상</p></div></li>
+            <li><div class="screen"><strong>추천 코스 지도</strong><p>바람 방향, 밤에도 밝은 길, 화장실</p></div></li>
+            <li><div class="screen"><strong>코스 상세</strong><p>출발·도착 스테이션, 당일 날씨 조정</p><span class="link">→ 스테이션 예약</span></div></li>
+            <li><div class="screen opt"><span class="tag">있으면 좋음 · 기능 6</span><strong>달리는 중 안전 지원</strong><p>위치 공유, 응급 연결</p></div></li>
+          </ul>
+        </section>
+
+        <section class="stop s-station">
+          <div class="dot"></div>
+          <div class="menu"><span class="num">메뉴 2 · 기능 1</span><strong>스테이션</strong><small>맡기고, 달리고, 씻기</small><span class="q">짐과 샤워는?</span></div>
+          <ul class="screens">
+            <li><div class="screen"><strong>스테이션 지도 · 목록</strong><p>샤워·사물함 남은 자리</p></div></li>
+            <li><div class="screen"><strong>런 패스 결제 · 예약</strong><p>짐 + 샤워 + 음료 (12,000원 예시)</p></div></li>
+            <li><div class="screen"><strong>내 예약 · QR 입장</strong><p>입장, 사물함 열기</p></div></li>
+            <li><div class="screen opt"><span class="tag">있으면 좋음 · 기능 7</span><strong>짐을 도착 스테이션으로</strong><p>런 패스에 추가 신청</p></div></li>
+          </ul>
+        </section>
+
+        <section class="stop s-plan">
+          <div class="dot"></div>
+          <div class="menu"><span class="num">메뉴 3 · 기능 4</span><strong>다음 일정</strong><small>달린 뒤 맛집 · 카페까지</small><span class="q">씻고 어디 가지?</span></div>
+          <ul class="screens">
+            <li><div class="screen"><strong>한 줄 대화</strong><p>"Run near Tapdong, then dinner"</p></div></li>
+            <li><div class="screen"><strong>일정 보기</strong><p>코스 → 샤워 → 동문시장 저녁</p><span class="link">→ 코스 · 스테이션</span></div></li>
+            <li><div class="screen"><strong>대화로 고치기</strong><p>"내일 비 온대, 바꿔 줘"</p></div></li>
+          </ul>
+        </section>
+
+        <section class="stop s-card">
+          <div class="dot"></div>
+          <div class="menu"><span class="num">있으면 좋음 · 기능 5</span><strong>러닝 카드</strong><small>오늘 달린 길 남기기</small><span class="q">자랑하고 싶어!</span></div>
+          <ul class="screens">
+            <li><div class="screen"><strong>카드 만들기</strong><p>경로, 바람, 해 지는 시각</p></div></li>
+            <li><div class="screen"><strong>한 번에 공유</strong><p>인스타그램 · 카카오톡 · LINE</p></div></li>
+          </ul>
+        </section>
       </div>
-      <ul class="screens">
-        <li><div class="screen"><strong>체력 고르기</strong><p>짧게 3km · 보통 5km · 길게 8km 이상</p></div></li>
-        <li><div class="screen"><strong>추천 코스 지도</strong><p>바람을 등지는 방향, 밤에도 밝은 길, 인도·화장실</p></div></li>
-        <li><div class="screen"><strong>코스 상세</strong><p>거리, 예상 시간, 출발·도착 스테이션, 당일 아침 날씨로 바뀐 점</p><span class="link">→ 스테이션 예약으로</span></div></li>
-        <li class="opt"><div class="screen opt"><span class="tag">있으면 좋음 · 기능 6</span><strong>달리는 중 안전 지원</strong><p>위치 공유, 가까운 스테이션·택시·응급 연결</p></div></li>
-      </ul>
-    </section>
 
-    <!-- 스테이션 -->
-    <section class="stop s-station">
-      <div class="dot"></div>
-      <div class="menu">
-        <div class="num">메뉴 2 · 기능 1</div>
-        <strong>스테이션</strong>
-        <small>맡기고, 달리고, 씻기</small>
-        <span class="q">짐과 샤워는?</span>
+      <div class="why">
+        <h3>왜 이렇게 구성했나요</h3>
+        <ol>
+          <li><b>노선도 모양:</b> 이 서비스는 "출발 스테이션 → 편도 코스 → 도착 스테이션"을 따라가는 길이라, 메뉴도 <b>달리는 순서대로 한 줄 노선</b>에 놓았어요.</li>
+          <li><b>코스가 첫 메뉴:</b> 린위팅 그룹은 7명 모두 '어디서 달릴지 모름'(100%)에서 먼저 막혀서, 코스 → 스테이션 → 다음 일정(가장 원한 AI 기능, 57%) 순서로 이었어요.</li>
+          <li><b>언어는 층으로:</b> 영어·중국어 안내는 모든 화면의 바탕이라 노선 전체를 덮는 띠로 그렸어요.</li>
+        </ol>
       </div>
-      <ul class="screens">
-        <li><div class="screen"><strong>스테이션 지도 · 목록</strong><p>코스의 출발·도착 스테이션, 샤워·사물함 남은 자리</p></div></li>
-        <li><div class="screen"><strong>런 패스 결제 · 예약</strong><p>짐 보관 + 샤워 + 음료 한 잔 (12,000원 예시) · 해외 카드 결제</p></div></li>
-        <li><div class="screen"><strong>내 예약 · QR 입장</strong><p>스테이션 입장, 사물함 열기</p></div></li>
-        <li class="opt"><div class="screen opt"><span class="tag">있으면 좋음 · 기능 7</span><strong>짐을 도착 스테이션으로</strong><p>런 패스에 추가 신청, 도착해서 짐 찾기</p></div></li>
-      </ul>
-    </section>
+    </div>
+  </article>
 
-    <!-- 다음 일정 -->
-    <section class="stop s-plan">
-      <div class="dot"></div>
-      <div class="menu">
-        <div class="num">메뉴 3 · 기능 4</div>
-        <strong>다음 일정</strong>
-        <small>달린 뒤 맛집 · 카페까지</small>
-        <span class="q">씻고 어디 가지?</span>
+  <!-- ───────── 추천 B ───────── -->
+  <article class="plan plan-b">
+    <div class="plan-head">
+      <span class="badge">추천 B · 대화 마인드맵</span>
+      <h2>AI 대화 하나에서 모두 뻗어 나가기</h2>
+      <p>첫 화면이 곧 AI Agent 대화예요. 한 줄로 말하면 코스·스테이션·일정이 대화 안에 카드로 나와요.</p>
+      <div class="tabs">하단 탭 <span class="t">대화</span><span class="t">내 여행</span></div>
+    </div>
+    <div class="plan-body">
+      <svg class="mind" viewBox="0 0 640 660" role="img" aria-label="대화를 가운데에 두고 코스, 스테이션, 일정 카드와 내 여행 탭이 뻗어 나가는 마인드맵">
+        <defs>
+          <pattern id="stripe" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="12" height="12" fill="#eef5f8"/><rect width="6" height="12" fill="#dcebf2"/>
+          </pattern>
+          <path id="ringpath" d="M 320 310 m -104 0 a 104 104 0 1 1 208 0 a 104 104 0 1 1 -208 0"/>
+        </defs>
+
+        <!-- 가지 (꼭 필요: 실선, 있으면 좋음: 점선) -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M320 310 C 250 230, 180 170, 110 132" stroke="#3d7f5a" stroke-width="6"/>
+          <path d="M320 310 C 390 230, 460 170, 530 132" stroke="#b07a1f" stroke-width="6"/>
+          <path d="M320 310 C 390 390, 460 450, 530 470" stroke="#2f6f8f" stroke-width="6"/>
+          <path d="M320 310 L 320 562" stroke="#17252b" stroke-width="6"/>
+          <path d="M320 310 C 250 390, 180 450, 110 470" stroke="#a8452a" stroke-width="4" stroke-dasharray="10 8" opacity=".7"/>
+          <path d="M90 132 L 82 200" stroke="#9aa5a8" stroke-width="2.5" stroke-dasharray="6 5"/>
+          <path d="M550 132 L 558 200" stroke="#9aa5a8" stroke-width="2.5" stroke-dasharray="6 5"/>
+          <path d="M230 600 C 180 600, 130 590, 110 562" stroke="#9aa5a8" stroke-width="2.5" stroke-dasharray="6 5"/>
+        </g>
+
+        <!-- 가운데: 언어 고리 + 대화 -->
+        <circle cx="320" cy="310" r="104" fill="none" stroke="url(#stripe)" stroke-width="26"/>
+        <circle cx="320" cy="310" r="117" fill="none" stroke="#b9d3de" stroke-width="1"/>
+        <circle cx="320" cy="310" r="91" fill="none" stroke="#b9d3de" stroke-width="1"/>
+        <text font-size="13" font-weight="700" fill="#2f6f8f" letter-spacing="1">
+          <textPath href="#ringpath" startOffset="2%">EN · 中文 · 한국어 — 말한 언어로 답해요 · 꼭 필요 기능 3 · EN · 中文 · 한국어 — 말한 언어로 답해요</textPath>
+        </text>
+        <circle cx="320" cy="310" r="86" fill="#17252b"/>
+        <text x="320" y="282" text-anchor="middle" font-size="11.5" fill="#c9d3d6" font-weight="700">탭 1 · 첫 화면</text>
+        <text x="320" y="310" text-anchor="middle" font-size="24" fill="#fff" font-weight="800">대화</text>
+        <text x="320" y="330" text-anchor="middle" font-size="12" fill="#c9d3d6">AI Agent에게 한 줄로</text>
+        <rect x="248" y="341" width="144" height="24" rx="12" fill="#2b3c43"/>
+        <text x="320" y="357" text-anchor="middle" font-size="11" fill="#fff">"Run near Tapdong tonight"</text>
+
+        <!-- 코스 카드 (기능 2) -->
+        <g>
+          <rect x="15" y="40" width="190" height="92" rx="12" fill="#3d7f5a"/>
+          <text x="30" y="60" font-size="11" fill="#e4efe8" font-weight="700">꼭 필요 · 기능 2</text>
+          <text x="30" y="82" font-size="17" fill="#fff" font-weight="800">코스 카드</text>
+          <text x="30" y="102" font-size="12" fill="#fff">체력 맞춤 · 바람 방향</text>
+          <text x="30" y="119" font-size="12" fill="#fff">밤에도 밝은 길 · 지도 보기</text>
+        </g>
+        <!-- 스테이션·런 패스 카드 (기능 1) -->
+        <g>
+          <rect x="435" y="40" width="190" height="92" rx="12" fill="#b07a1f"/>
+          <text x="450" y="60" font-size="11" fill="#f6ead3" font-weight="700">꼭 필요 · 기능 1</text>
+          <text x="450" y="82" font-size="17" fill="#fff" font-weight="800">런 패스 카드</text>
+          <text x="450" y="102" font-size="12" fill="#fff">출발·도착 스테이션</text>
+          <text x="450" y="119" font-size="12" fill="#fff">대화 안에서 바로 결제</text>
+        </g>
+        <!-- 일정 카드 (기능 4) -->
+        <g>
+          <rect x="435" y="470" width="190" height="92" rx="12" fill="#2f6f8f"/>
+          <text x="450" y="490" font-size="11" fill="#dcebf2" font-weight="700">꼭 필요 · 기능 4</text>
+          <text x="450" y="512" font-size="17" fill="#fff" font-weight="800">일정 카드</text>
+          <text x="450" y="532" font-size="12" fill="#fff">샤워 → 동문시장 저녁</text>
+          <text x="450" y="549" font-size="12" fill="#fff">"비 온대, 바꿔 줘"로 수정</text>
+        </g>
+        <!-- 내 여행 탭 -->
+        <g>
+          <rect x="230" y="562" width="180" height="84" rx="12" fill="#fff" stroke="#17252b" stroke-width="2.5"/>
+          <text x="245" y="582" font-size="11" fill="#5f6b70" font-weight="700">탭 2</text>
+          <text x="245" y="604" font-size="17" fill="#17252b" font-weight="800">내 여행</text>
+          <text x="245" y="623" font-size="12" fill="#5f6b70">예약 · QR 입장 · 오늘 일정</text>
+          <text x="245" y="638" font-size="12" fill="#5f6b70">대화로 만든 카드 모아 보기</text>
+        </g>
+
+        <!-- 있으면 좋음 (점선) -->
+        <g>
+          <rect x="10" y="200" width="150" height="62" rx="10" fill="#fbfaf7" stroke="#b8b2a6" stroke-width="2" stroke-dasharray="7 5"/>
+          <text x="22" y="220" font-size="10.5" fill="#5f6b70" font-weight="700">있으면 좋음 · 기능 6</text>
+          <text x="22" y="240" font-size="13.5" fill="#17252b" font-weight="700">달리는 중 안전 지원</text>
+          <text x="22" y="255" font-size="11" fill="#5f6b70">위치 공유 · 응급 연결</text>
+        </g>
+        <g>
+          <rect x="480" y="200" width="150" height="62" rx="10" fill="#fbfaf7" stroke="#b8b2a6" stroke-width="2" stroke-dasharray="7 5"/>
+          <text x="492" y="220" font-size="10.5" fill="#5f6b70" font-weight="700">있으면 좋음 · 기능 7</text>
+          <text x="492" y="240" font-size="13.5" fill="#17252b" font-weight="700">짐 도착지로 옮기기</text>
+          <text x="492" y="255" font-size="11" fill="#5f6b70">런 패스에 추가</text>
+        </g>
+        <g>
+          <rect x="15" y="470" width="190" height="92" rx="12" fill="#fff" stroke="#a8452a" stroke-width="2" stroke-dasharray="8 6"/>
+          <text x="30" y="490" font-size="11" fill="#a8452a" font-weight="700">있으면 좋음 · 기능 5</text>
+          <text x="30" y="512" font-size="17" fill="#a8452a" font-weight="800">러닝 카드</text>
+          <text x="30" y="532" font-size="12" fill="#5f6b70">달린 뒤 대화에 자동 도착</text>
+          <text x="30" y="549" font-size="12" fill="#5f6b70">한 번에 공유</text>
+        </g>
+      </svg>
+
+      <ul class="b-list">
+        <li><b>대화에서 나오는 카드</b>코스, 런 패스, 일정이 답변 안에 카드로 나오고, 카드에서 바로 지도 보기·결제·수정을 해요.</li>
+        <li><b>내 여행 탭</b>대화로 만든 예약, QR, 일정을 한곳에 모아요. 현장에서 QR을 빨리 열 때 써요.</li>
+        <li><b>예시 버튼</b>빈 입력창이 막막하지 않게 "오늘 저녁 5km", "달리고 저녁 먹기" 같은 버튼을 보여 줘요.</li>
+        <li><b>점선 가지</b>안전 지원·짐 옮기기·러닝 카드는 나중에 같은 대화에 카드로 붙여요.</li>
+      </ul>
+
+      <div class="why">
+        <h3>왜 이렇게 구성했나요</h3>
+        <ol>
+          <li><b>마인드맵 모양:</b> 모든 기능이 가운데의 AI 대화에서 카드로 뻗어 나오는 구조라, 가운데에서 퍼지는 그림으로 그렸어요. 기획서의 "AI Agent 서비스"라는 정체성이 첫 화면에 바로 보여요.</li>
+          <li><b>한 줄이면 끝:</b> 린위팅은 메뉴 이름을 읽고 고를 필요 없이 자기 언어로 "탑동 근처에서 달리고 저녁 먹고 싶어"라고만 하면 돼요. '어디서 달릴지 모름'(100%)과 '맛집까지 잇는 일정'(57%)을 한 번에 풀어요.</li>
+          <li><b>언어는 대화를 감싸는 고리:</b> 말한 언어로 답하니 화면마다 번역할 메뉴가 적고, 하단 탭은 대화·내 여행 2개뿐이에요.</li>
+        </ol>
       </div>
-      <ul class="screens">
-        <li><div class="screen"><strong>한 줄 대화</strong><p>"Run near Tapdong, then dinner at a market"</p></div></li>
-        <li><div class="screen"><strong>일정 보기</strong><p>코스 → 도착 스테이션 샤워 → 동문시장 저녁, 이동 방법(버스·택시)</p><span class="link">→ 코스 · 스테이션으로</span></div></li>
-        <li><div class="screen"><strong>대화로 고치기</strong><p>"내일 비 온대, 바꿔 줘"</p></div></li>
-      </ul>
-    </section>
+    </div>
+  </article>
 
-    <!-- 러닝 카드 (있으면 좋음) -->
-    <section class="stop s-card">
-      <div class="dot"></div>
-      <div class="menu">
-        <div class="num">있으면 좋음 · 기능 5</div>
-        <strong>러닝 카드</strong>
-        <small>오늘 달린 길 남기기</small>
-        <span class="q">자랑하고 싶어!</span>
-      </div>
-      <ul class="screens">
-        <li class="opt"><div class="screen"><strong>카드 만들기</strong><p>지도 위 경로, 바람, 해 지는 시각, 들른 스테이션</p></div></li>
-        <li class="opt"><div class="screen"><strong>한 번에 공유</strong><p>인스타그램 · 카카오톡 · LINE, 저장한 카드도 버튼 하나로</p><span class="link">→ 친구는 홈에서 같은 코스로</span></div></li>
-      </ul>
-      <p style="margin:6px 0 0 18px;font-size:12px;color:var(--muted)">첫 버전은 달린 기록 저장까지만 해요.</p>
-    </section>
-  </div>
-</main>
+</div>
 
-<section class="why">
-  <h2>왜 이렇게 구성했나요</h2>
-  <ol>
-    <li><b>노선도 모양:</b> 이 서비스는 "출발 스테이션 → 바람을 등지는 편도 코스 → 도착 스테이션"을 따라가는 길이라, 메뉴도 기능별 나무가 아니라 <b>달리는 순서대로 한 줄 노선</b>에 놓았어요.</li>
-    <li><b>코스가 첫 메뉴:</b> 핵심 페르소나 린위팅 그룹은 7명 모두 '어디서 달릴지 모름'(100%)에서 가장 먼저 막혀서, 코스 → 스테이션(짐·샤워) → 다음 일정(가장 원한 AI 기능, 57%) 순서로 이어지게 했어요.</li>
-    <li><b>언어는 층으로:</b> 영어·중국어 안내는 따로 들어가는 메뉴가 아니라 화면을 읽을 수 있게 하는 바탕이라, 노선 전체를 덮는 띠로 그렸어요. '있으면 좋음' 기능은 각자 속할 메뉴 아래 점선으로 자리만 잡아 두었어요.</li>
-  </ol>
-  <p class="tabs">앱 하단 탭: 홈 · 코스 · 스테이션 · 다음 일정 (러닝 카드는 붙일 때 다섯째 탭으로)</p>
+<section class="vs">
+  <h2>두 구성 비교</h2>
+  <table>
+    <thead>
+      <tr><th></th><th class="a">추천 A · 러닝 노선도 (메뉴 4개)</th><th class="b">추천 B · 대화 마인드맵 (탭 2개)</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>장점</th>
+        <td><ul>
+          <li><span class="good">길을 잃지 않아요.</span> 메뉴 순서가 하루 동선(코스 → 스테이션 → 일정)과 같아 처음 써도 다음에 뭘 할지 보여요.</li>
+          <li><span class="good">둘러보기가 쉬워요.</span> 코스 지도와 스테이션 목록을 버튼으로 바로 열어 비교할 수 있어요.</li>
+          <li><span class="good">만들기 쉬워요.</span> 보통 앱 화면이라 AI가 엉뚱하게 답해도 버튼으로 다 할 수 있어 MVP 데모가 안전해요.</li>
+        </ul></td>
+        <td><ul>
+          <li><span class="good">가장 빨라요.</span> 한 줄이면 코스·런 패스·일정이 한 번에 나와요. 린위팅의 두 불편('어디서' 100%, '맛집 일정' 57%)을 한 화면에서 풀어요.</li>
+          <li><span class="good">외국어에 강해요.</span> 말한 언어로 답하니 메뉴 번역 부담이 적고 중국어·일본어로 넓히기 쉬워요.</li>
+          <li><span class="good">AI Agent가 또렷해요.</span> 다른 지도·러닝 앱과 첫 화면부터 달라요. 일정이 빠듯한 가족(일정 기능 100%)·커플(68%)에게도 맞아요.</li>
+        </ul></td>
+      </tr>
+      <tr>
+        <th>단점</th>
+        <td><ul>
+          <li><span class="bad">화면 이동이 많아요.</span> 결제까지 탭 3개를 오가야 해요.</li>
+          <li><span class="bad">번역할 화면이 많아요.</span> 모든 메뉴·버튼·안내문을 언어마다 만들어야 해요.</li>
+          <li><span class="bad">AI가 묻혀요.</span> 핵심 기능인 대화가 '다음 일정' 탭 하나에 들어가 평범한 지도 앱처럼 보일 수 있어요.</li>
+        </ul></td>
+        <td><ul>
+          <li><span class="bad">AI 품질에 다 걸려요.</span> 대화가 틀리면 서비스 전체가 막히고, AI 사용 비용도 들어요.</li>
+          <li><span class="bad">빈 입력창이 막막할 수 있어요.</span> 무엇을 물어야 할지 모르면 시작을 못 해서 예시 버튼이 꼭 필요해요.</li>
+          <li><span class="bad">비교·둘러보기가 불편해요.</span> 코스 여러 개를 지도에서 훑어보려면 대화를 여러 번 해야 해요.</li>
+        </ul></td>
+      </tr>
+      <tr>
+        <th>린위팅에게</th>
+        <td>버튼만 눌러도 되니 안심이 되지만, 메뉴를 읽고 순서대로 넘어가야 해요.</td>
+        <td>자기 언어로 한 줄 말하면 끝이라 가장 잘 맞아요. 다만 답이 틀리면 고칠 방법을 잘 모를 수 있어요.</td>
+      </tr>
+      <tr>
+        <th>이럴 때 골라요</th>
+        <td>첫 데모(MVP)를 안전하게 보여 줄 때, AI 답변을 아직 믿기 어려울 때</td>
+        <td>AI 답변 품질을 확인한 뒤, "AI Agent 서비스"라는 점을 앞세우고 싶을 때</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="pick"><b>제안:</b> 첫 데모는 <b>A</b>로 만들고, A의 홈에 있는 '한 줄 입력창'을 B의 대화처럼 키워 가면 둘의 장점을 함께 가져갈 수 있어요. 대화가 잘 되는지 확인되면 B로 옮겨요.</p>
 </section>
 
 <footer>
