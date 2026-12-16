@@ -60,6 +60,13 @@
   .topbar h1 { font-size: 17px; margin: 0; flex: 1; letter-spacing: -.01em; }
   .topbar .brand { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
   .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
+  .lang-btn { flex: none; font-size: 12.5px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  .phone.dark .lang-btn { background: var(--navy-2); border-color: var(--navy-3); color: #fff; }
+  .ask { display: flex; align-items: center; gap: 10px; width: 100%; background: #fff; border: 1.5px solid var(--orange); border-radius: 18px; padding: 13px 14px; text-align: left; margin-top: 8px; }
+  .ask .grow span { display: block; color: var(--muted); font-size: 12.5px; }
+  .ask .send { width: 36px; height: 36px; border-radius: 50%; background: var(--orange-deep); color: #fff; display: grid; place-items: center; font-size: 16px; flex: none; }
+  .quick button.later { border-style: dashed; background: #fbfaf7; }
+  .later-note { display: block; font-size: 12px; color: var(--muted); background: #f3efe7; border: 1px dashed var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
 
   /* 화면 영역 */
   .viewport { flex: 1; overflow: hidden; position: relative; }
@@ -73,7 +80,7 @@
 
   /* 하단 탭 */
   .tabbar {
-    flex: none; display: grid; grid-template-columns: repeat(5, 1fr);
+    flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
     background: #fff; border-top: 1px solid var(--line); padding: 6px 6px 18px;
   }
   .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 4px 0; }
@@ -215,6 +222,7 @@
   <div class="topbar" id="topbar">
     <button class="back" id="backBtn" aria-label="뒤로" hidden>‹</button>
     <h1 id="topTitle"><span class="brand"><span class="brand-dot"></span>런스테이션 제주</span></h1>
+    <button class="lang-btn" id="langBtn" aria-label="언어 바꾸기">🌐 한국어</button>
   </div>
 
   <div class="viewport">
@@ -222,20 +230,12 @@
     <!-- 홈 -->
     <section class="screen" data-screen="home" data-title="" data-tab="home">
       <p class="label">빈손으로 와서 달리고, 씻고, 다음 일정으로</p>
-      <div class="card" style="margin-top:8px">
-        <button class="list-item" data-go="ticket">
-          <div class="icon-circle">🎫</div>
-          <div class="grow"><strong>내 런 패스 · 애월 바다카페</strong><span class="s">오늘 11:00 · 짐 보관, 샤워, 라떼</span></div>
-          <span class="chip green">예약됨</span>
-        </button>
-        <button class="list-item" data-go="stations">
-          <div class="icon-circle">📍</div>
-          <div class="grow"><strong>가까운 스테이션 3곳</strong><span class="s">샤워 8자리 · 사물함 22칸 남음 · 장비 대여</span></div>
-          <span class="chev">›</span>
-        </button>
-      </div>
+      <button class="ask" data-go="chat">
+        <div class="grow"><strong>오늘 어디서 달릴까요?</strong><span>"애월 숙소, 5km 달리고 점심 먹기"처럼 한 줄로</span></div>
+        <span class="send">↑</span>
+      </button>
 
-      <div class="wind-hero" style="margin-top:16px">
+      <div class="wind-hero" style="margin-top:14px">
         <svg class="wind-lines" viewBox="0 0 170 80" fill="none" aria-hidden="true">
           <path d="M60 14c22-6 46 6 70 0" stroke="#d9a07f" stroke-width="3" stroke-linecap="round"/>
           <path d="M80 36c22-6 46 6 70 0" stroke="#a7826d" stroke-width="3" stroke-linecap="round"/>
@@ -248,12 +248,20 @@
         <button class="btn light" data-go="course">오늘의 바람 코스 보기</button>
       </div>
 
-      <div class="section-title">이어서 하기</div>
+      <div class="card" style="margin-top:14px">
+        <button class="list-item" data-go="ticket">
+          <div class="icon-circle">🎫</div>
+          <div class="grow"><strong>내 런 패스 · 애월 바다카페</strong><span class="s">오늘 11:00 · 짐 보관, 샤워, 라떼</span></div>
+          <span class="chip green">예약됨</span>
+        </button>
+      </div>
+
+      <div class="section-title">달리는 순서대로</div>
       <div class="quick">
-        <button data-go="stations"><span class="chip">1순위</span><b>스테이션 · 런 패스</b><small>짐 맡기고 씻고 빌리기</small></button>
-        <button data-go="course"><span class="chip">2순위</span><b>코스</b><small>바람과 체력에 맞춘 편도</small></button>
-        <button data-go="chat"><span class="chip">3순위</span><b>일정 만들기</b><small>한 줄로 여행 설계</small></button>
-        <button data-go="card"><span class="chip">4순위</span><b>러닝 카드</b><small>지도 위에 남는 하루</small></button>
+        <button data-go="course"><span class="chip">메뉴 1</span><b>코스</b><small>체력에 맞춘 편도 코스</small></button>
+        <button data-go="stations"><span class="chip">메뉴 2</span><b>스테이션</b><small>맡기고, 달리고, 씻기</small></button>
+        <button data-go="chat"><span class="chip">메뉴 3</span><b>다음 일정</b><small>달린 뒤 맛집 · 카페까지</small></button>
+        <button class="later" data-go="card"><span class="chip" style="background:#eeebe4;color:var(--muted)">있으면 좋음</span><b>러닝 카드</b><small>오늘 달린 길 남기기</small></button>
       </div>
       <div class="section-title">프로젝트 자료</div>
       <div class="card">
@@ -263,11 +271,11 @@
           <span class="chev">›</span>
         </a>
       </div>
-      <p class="note">화면 시안 · 날씨, 가게, 예약 정보는 모두 예시예요<br>기능 순서는 설문 리포트(가상 응답)로 정한 우선순위예요</p>
+      <p class="note">화면 시안 · 날씨, 가게, 예약 정보는 모두 예시예요<br>메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요</p>
     </section>
 
     <!-- 1. 일정 만들기: 조건 말하기 -->
-    <section class="screen" data-screen="chat" data-title="일정 만들기" data-tab="plan">
+    <section class="screen" data-screen="chat" data-title="다음 일정" data-tab="plan">
       <div class="chat" id="chat">
         <div class="bubble ai">안녕하세요, 서윤 님! 여행 조건을 한 줄로 말해 주세요. 바람에 맞춰 달릴 길까지 같이 짜 둘게요.</div>
         <div class="bubble me">2박 3일, 10km 러너, 애월 숙소. 마지막 날 체크아웃하고 달리고 싶어요</div>
@@ -485,8 +493,9 @@
       <button class="btn light" data-go="card">러닝 카드 만들기</button>
     </section>
 
-    <!-- 4. 러닝 카드 -->
+    <!-- 있으면 좋음: 러닝 카드 -->
     <section class="screen" data-screen="card" data-title="러닝 카드" data-tab="card">
+      <span class="later-note">있으면 좋음 기능 미리 보기예요. 첫 버전은 달린 기록 저장까지만 해요.</span>
       <div class="run-card">
         <div class="head"><p class="label" style="color:var(--orange)">RUNSTATION JEJU</p><b>애월 → 곽지 해안 런</b></div>
         <svg viewBox="0 0 340 170" style="display:block;width:100%">
@@ -523,7 +532,7 @@
       <div class="card" style="text-align:center">
         <h2 class="title">나도 이 코스로 달려 볼래</h2>
         <p class="sub">같은 코스로 내 여행 일정을 바로 만들어 드려요.<br>바람 방향은 그날 예보에 맞춰 다시 골라요.</p>
-        <button class="btn" data-go="chat">이 코스로 일정 만들기</button>
+        <button class="btn" data-go="chat">이 코스로 다음 일정 만들기</button>
       </div>
       <p class="note">카드를 받은 친구가 다시 '일정 만들기'로 들어오며 한 바퀴가 이어져요</p>
     </section>
@@ -546,14 +555,12 @@
   <nav class="tabbar" id="tabbar">
     <button class="tab" data-tabgo="home" data-tabkey="home">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
-    <button class="tab" data-tabgo="stations" data-tabkey="station">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>스테이션</button>
     <button class="tab" data-tabgo="course" data-tabkey="course">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8c4-2 8 2 12 0M5 13c4-2 8 2 12 0M3 18c4-2 8 2 12 0"/></svg>코스</button>
+    <button class="tab" data-tabgo="stations" data-tabkey="station">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>스테이션</button>
     <button class="tab" data-tabgo="chat" data-tabkey="plan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>일정</button>
-    <button class="tab" data-tabgo="card" data-tabkey="card">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 15c2-3 5 1 8-3"/></svg>카드</button>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>다음 일정</button>
   </nav>
 </div>
 
@@ -657,6 +664,15 @@
   sheet.addEventListener('click', e => {
     const b = e.target.closest('[data-share]'); if (!b) return;
     closeSheet(); toast(b.dataset.share + '(으)로 공유했어요 (시안)');
+  });
+
+  // 언어 (시안에서는 한국어 화면만 있어요)
+  const langs = ['🌐 한국어', '🌐 English', '🌐 中文'];
+  let langIdx = 0;
+  document.getElementById('langBtn').addEventListener('click', () => {
+    langIdx = (langIdx + 1) % langs.length;
+    document.getElementById('langBtn').textContent = langs[langIdx];
+    toast(langIdx ? '실제 앱은 모든 화면이 이 언어로 나와요 (시안은 한국어만)' : '한국어로 돌아왔어요');
   });
 
   // 알림
