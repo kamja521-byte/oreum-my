@@ -627,6 +627,124 @@ def segments_html(answers, total):
     )
 
 
+# ── 그룹별 앱 기능 우선순위 ────────────────────────────────
+def theme_of(text):
+    low = text.lower()
+    for name, words in THEMES:
+        if any(w in low for w in words):
+            return name
+    return ""
+
+
+def _has(a, n, idx):
+    """a의 n번 답에 Q[n] 보기 idx(0부터)가 들어 있는지."""
+    opt = Q[n][2][idx]
+    if Q[n][1] == "many":
+        return opt in parse_many(a[n], Q[n][2])[0]
+    return a[n] == opt
+
+
+# (번호, 기능 이름, docs/기능목록.md의 분류, 필요 신호로 보는 답, 신호 설명)
+FEATURES = [
+    (1, "한 줄 대화로 여행 일정 만들기", "꼭 필요",
+     lambda a: _has(a, 7, 3) or _has(a, 3, 6), "7번 ④ 맛집·카페까지 잇는 일정, 3번 ⑦ 일정이 빠듯함"),
+    (2, "바람과 체력에 맞춘 편도 코스", "꼭 필요",
+     lambda a: _has(a, 7, 0) or _has(a, 7, 2) or _has(a, 3, 3) or theme_of(a[10]) in ("코스 추천", "아이·가족"),
+     "7번 ① 바람 코스·③ 체력 맞춤, 3번 ④ 어디서 달릴지 모름, 자유 답변 '코스 추천'·'아이·가족'"),
+    (3, "스테이션 찾기와 런 패스 예약", "꼭 필요",
+     lambda a: any(_has(a, 3, i) for i in (0, 1, 2)) or theme_of(a[10]) in ("샤워·씻을 곳", "짐 보관", "운동화·장비 대여"),
+     "3번 ①②③ 준비물·샤워·짐, 자유 답변 '샤워'·'짐 보관'·'장비 대여'"),
+    (4, "러닝 카드 만들기와 공유", "꼭 필요",
+     lambda a: _has(a, 8, 0) or _has(a, 8, 1), "8번 ①·② 공유할 것 같다"),
+    (5, "출발지에서 도착지로 짐 옮겨 주기", "있으면 좋음",
+     lambda a: _has(a, 7, 4), "7번 ⑤ 짐 옮겨 주기"),
+    (6, "당일 아침 날씨 확인과 코스 자동 조정", "있으면 좋음",
+     lambda a: _has(a, 7, 1) or _has(a, 3, 4), "7번 ② 날씨 따라 바꾸기, 3번 ⑤ 날씨·바람 걱정"),
+    (7, "러닝 외 활동 장비 대여", "있으면 좋음",
+     lambda a: _has(a, 9, 2) or _has(a, 9, 3), "9번 ③ 자전거·④ 해양 활동"),
+    (8, "일출·일몰·계절 풍경 코스", "있으면 좋음",
+     lambda a: _has(a, 7, 5) or theme_of(a[10]) == "풍경·기록·날씨", "7번 ⑥ 풍경 코스, 자유 답변 '풍경·기록'"),
+    (9, "달리는 중 음성 안내와 비상 연락", "나중에",
+     lambda a: _has(a, 3, 5), "3번 ⑥ 혼자 하기 불안"),
+    (10, "함께 달리기 매칭과 러닝 여권", "나중에",
+     lambda a: theme_of(a[10]) == "함께 달리기·안전" or (_has(a, 3, 5) and a.get(11) == "혼자"),
+     "자유 답변 '함께 달리기·안전', 혼자 온 사람의 3번 ⑥"),
+]
+TIER_CLASS = {"꼭 필요": "t1", "있으면 좋음": "t2", "나중에": "t3"}
+
+
+def feature_scores(members):
+    n = len(members) or 1
+    scores = [(no, name, tier, sum(1 for a in members if fn(a)) * 100 / n) for no, name, tier, fn, _ in FEATURES]
+    return sorted(scores, key=lambda x: (-x[3], x[0]))
+
+
+def rank_of(sc, no):
+    """점수가 같으면 같은 순위 (1, 1, 3 …)."""
+    v = [x[3] for x in sc if x[0] == no][0]
+    return 1 + sum(1 for x in sc if round(x[3]) > round(v))
+
+
+def priorities_html(answers, total):
+    segs = segments(answers)
+    if not segs:
+        return ""
+    ranked = [(name, m, feature_scores(m)) for name, _, m in segs]
+
+    # 1) 기능 × 그룹 표
+    head = "".join(f'<th><span class="sw s{min(i, SLOTS - 1) + 1}"></span>{esc(name)}</th>' for i, (name, _, _) in enumerate(ranked))
+    rows = []
+    for no, fname, tier, _, _ in FEATURES:
+        cells = []
+        for _, _, sc in ranked:
+            r = rank_of(sc, no)
+            v = [x[3] for x in sc if x[0] == no][0]
+            cls = ' class="hot"' if r <= 3 else ""
+            cells.append(f'<td{cls}><b>{r}위</b> <span>{v:.0f}%</span></td>')
+        rows.append(f'<tr><td class="fn"><span class="fno">{no}</span>{esc(fname)} '
+                    f'<span class="tier {TIER_CLASS[tier]}">{tier}</span></td>{"".join(cells)}</tr>')
+    table = (f'<div class="tablewrap"><table class="prio"><thead><tr><th>기능 (docs/기능목록.md)</th>{head}</tr></thead>'
+             f'<tbody>{"".join(rows)}</tbody></table></div>')
+
+    # 2) 그룹별 카드: 1~3순위 + 분류와 다른 점
+    cards = []
+    for i, (gname, m, sc) in enumerate(ranked):
+        slot = min(i, SLOTS - 1) + 1
+        top3 = [f for f in sc if rank_of(sc, f[0]) <= 3]  # 같은 순위면 함께 보여 준다
+        li = "".join(
+            f'<li><div class="pl"><span class="pr">{rank_of(sc, no)}</span><span class="pn">{esc(fname)}</span>'
+            f'<span class="tier {TIER_CLASS[tier]}">{tier}</span><span class="pv">{v:.0f}%</span></div>'
+            f'<div class="track"><div class="bar{" top" if rank_of(sc, no) == 1 else ""}" style="width:{v:.1f}%" tabindex="0" '
+            f'data-tip="{esc(fname)}&#10;{esc(gname)} 중 {v:.0f}%가 필요 신호"></div></div></li>'
+            for no, fname, tier, v in top3
+        )
+        notes = []
+        up = [f for f in top3 if f[2] != "꼭 필요"]
+        if up:
+            notes.append("앞당길 후보: " + ", ".join(f"{f[0]}. {esc(f[1])} ({f[2]})" for f in up))
+        low = [f for f in sc if f[2] == "꼭 필요" and rank_of(sc, f[0]) > 5]
+        if low:
+            notes.append("이 그룹에는 덜 급함: " + ", ".join(f"{f[0]}. {esc(f[1])}" for f in low))
+        if not notes:
+            notes.append("1~3위가 모두 '꼭 필요' 기능이라 지금 계획과 잘 맞아요.")
+        note_html = "".join(f"<p>{x}</p>" for x in notes)
+        cards.append(
+            f'<section class="card seg-card"><div class="sh"><span class="sw s{slot}"></span><h3>{esc(gname)}</h3>'
+            f'<span class="sp">{len(m)}명</span></div>'
+            f'<ol class="plist">{li}</ol><div class="analysis"><b>기능 목록과 비교</b>{note_html}</div></section>'
+        )
+
+    rules = "".join(f"<li><b>{no}. {esc(name)}</b>: {esc(desc)}</li>" for no, name, _, _, desc in FEATURES)
+    return (
+        '<h2>그룹별 앱 기능 우선순위</h2>'
+        '<p class="lead">각 기능이 필요하다는 신호(아래 "점수 매긴 방법"의 답)를 보인 사람이 그룹 안에서 몇 %인지로 순위를 매겼어요. '
+        '표에서 칸이 칠해진 것이 그 그룹의 1~3순위예요.</p>'
+        f'{table}'
+        f'<details class="rules"><summary>점수 매긴 방법</summary><ul>{rules}</ul></details>'
+        f'<div class="grid" style="margin-top:16px">{"".join(cards)}</div>'
+    )
+
+
 def build(answers):
     total = len(answers)
     t = tally(answers)
@@ -655,7 +773,7 @@ def build(answers):
     ]
     tiles_html = "".join(f'<div class="tile"><div class="big">{a}</div><div class="cap">{b}</div></div>' for a, b in tiles)
     charts = "".join(chart_card(n, t[n], total, A[n]) for n in questions())
-    seg = segments_html(answers, total) if set(PROFILE) <= PRESENT else ""
+    seg = segments_html(answers, total) + priorities_html(answers, total) if set(PROFILE) <= PRESENT else ""
     ins = insights_html(insights(t, answers, total, free))
 
     banner = (
@@ -684,7 +802,7 @@ TEMPLATE = """<!DOCTYPE html>
   --text-primary: #191919; --text-secondary: #666666;
   --series-1: #257de0; --series-1-top: #1a5fae; --track: #eef1f5;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
-  --brand: #1d3557; --accent: #c2552d; --note-bg: #f3f6fa;
+  --brand: #1d3557; --accent: #c2552d; --note-bg: #f3f6fa; --hot: #e6f0fc;
   --warn-bg: #fff4e5; --warn-line: #f2a600;
 }}
 @media (prefers-color-scheme: dark) {{
@@ -694,7 +812,7 @@ TEMPLATE = """<!DOCTYPE html>
     --text-primary: #efefef; --text-secondary: #9c9c9c;
     --series-1: #338ced; --series-1-top: #6aaaf2; --track: #24272b;
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
-    --brand: #9fb8d9; --accent: #e76624; --note-bg: #20242a;
+    --brand: #9fb8d9; --accent: #e76624; --note-bg: #20242a; --hot: #1b2b40;
     --warn-bg: #2d2412; --warn-line: #d28e05;
   }}
 }}
@@ -762,6 +880,26 @@ h2 {{ font-size: 19px; margin: 36px 0 12px; }}
 .seg-card dt {{ color: var(--text-secondary); }}
 .seg-card dd {{ margin: 0; }}
 .quote {{ margin: 12px 0 0; padding: 8px 12px; background: var(--note-bg); border-radius: 8px; font-size: 14px; color: var(--text-secondary); }}
+.tablewrap {{ overflow-x: auto; background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; }}
+table.prio {{ margin: 0; font-size: 13px; min-width: 720px; }}
+table.prio th, table.prio td {{ padding: 8px 10px; vertical-align: middle; }}
+table.prio th {{ font-weight: 600; text-align: center !important; white-space: nowrap; }}
+table.prio th:first-child {{ text-align: left !important; }}
+table.prio th .sw {{ display: inline-block; vertical-align: -1px; margin-right: 5px; }}
+table.prio td {{ text-align: center !important; white-space: nowrap; }}
+table.prio td span {{ color: var(--text-secondary); }}
+table.prio td.fn {{ text-align: left !important; white-space: normal; }}
+table.prio td.hot {{ background: var(--hot); }}
+.fno {{ display: inline-block; min-width: 20px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }}
+.tier {{ display: inline-block; font-size: 11px; border-radius: 999px; padding: 0 7px; margin-left: 4px; border: 1px solid; white-space: nowrap; }}
+.tier.t1 {{ color: var(--accent); }} .tier.t2 {{ color: var(--series-1); }} .tier.t3 {{ color: var(--text-secondary); }}
+.rules {{ margin-top: 10px; }} .rules ul {{ margin: 6px 0 0; padding-left: 20px; }} .rules li {{ margin-bottom: 3px; }}
+.plist {{ list-style: none; margin: 12px 0 0; padding: 0; }}
+.plist li {{ margin-bottom: 12px; }}
+.pl {{ display: flex; align-items: baseline; gap: 6px; font-size: 14px; margin-bottom: 4px; }}
+.pr {{ font-weight: 700; color: var(--text-secondary); min-width: 14px; }}
+.pn {{ font-weight: 600; }}
+.pv {{ margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-secondary); }}
 .lead {{ margin: -4px 0 12px; color: var(--text-secondary); font-size: 14px; }}
 .insights {{ list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }}
 .ins {{ display: flex; gap: 14px; background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }}
