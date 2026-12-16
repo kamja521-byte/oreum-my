@@ -80,6 +80,43 @@
   .quick button.later { border-style: dashed; background: #fbfaf7; }
   .later-note { display: block; font-size: 12.5px; color: var(--muted); background: #f3efe7; border: 1px dashed var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
 
+
+  /* 첫 화면 3D 장면 */
+  .hero3d {
+    position: relative; height: clamp(300px, 54vh, 520px); margin-bottom: 28px;
+    border-radius: 26px; overflow: hidden; isolation: isolate;
+    background: radial-gradient(120% 90% at 20% 0%, #3a4c55 0%, var(--navy) 60%);
+  }
+  .hero3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hero3d .fallback { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero3d.ready .fallback { display: none; }
+  .hero3d .pin {
+    position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: none;
+    font-size: 12.5px; font-weight: 800; color: var(--navy); background: #fff; padding: 4px 9px; border-radius: 999px;
+    white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.25); opacity: 0; transition: opacity .3s;
+  }
+  .hero3d.ready .pin { opacity: 1; }
+  .hero3d .pin.end { background: var(--orange); }
+  .hero3d::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: linear-gradient(to top, rgba(23,37,43,.85), rgba(23,37,43,0)); pointer-events: none; }
+  .hero3d .cap {
+    z-index: 1; position: absolute; left: 22px; bottom: 20px; right: 22px; color: #fff; pointer-events: none;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px;
+    text-shadow: 0 1px 8px rgba(0,0,0,.45);
+  }
+  .hero3d .cap b { display: block; font-size: 20px; letter-spacing: -.02em; }
+  .hero3d .cap span { font-size: 13.5px; color: #dfe7e9; }
+  .hero3d .wind-tag { position: absolute; top: 18px; right: 20px; color: var(--orange); font-weight: 800; font-size: 14px; pointer-events: none; }
+  .hero3d .motion-btn {
+    position: absolute; top: 14px; left: 14px; z-index: 2; font-size: 12px; font-weight: 700; color: #fff;
+    background: rgba(23, 37, 43, .6); border: 1px solid rgba(255,255,255,.25); padding: 5px 10px; border-radius: 999px;
+  }
+  .hero3d .motion-btn[hidden] { display: none; }
+  @media (max-width: 720px) {
+    .hero3d { height: clamp(240px, 42vh, 340px); border-radius: 20px; margin: 0 -4px 20px; }
+    .hero3d .cap b { font-size: 17px; }
+    .hero3d .pin { font-size: 11.5px; padding: 3px 8px; }
+  }
+
   /* 꼬리말 */
   .site-footer { border-top: 1px solid var(--line); padding: 20px 0 28px; font-size: 13px; color: var(--muted); }
   body.dark .site-footer { border-color: var(--navy-3); color: #8fa1a7; }
@@ -264,6 +301,19 @@
 
     <!-- 홈 -->
     <section class="screen wide" data-screen="home" data-title="" data-tab="home">
+      <div class="hero3d" id="hero3d" role="img" aria-label="3D 지도: 제주시 해안을 따라 용두암 스테이션에서 동문시장 스테이션까지 4km를 서풍을 등지고 달리는 길">
+        <svg class="fallback" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="800" height="400" fill="#1f3a45"/>
+          <path d="M0 230 C120 210 160 190 220 215 S360 240 450 220 S640 200 800 225 L800 400 L0 400Z" fill="#2e4a3a"/>
+          <path d="M190 250 C300 262 420 250 600 238" stroke="#f2a57e" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <circle cx="190" cy="250" r="9" fill="#fff"/><circle cx="600" cy="238" r="9" fill="#f2a57e"/>
+        </svg>
+        <button class="motion-btn" id="motionBtn" hidden aria-pressed="false">❚❚ 움직임 멈추기</button>
+        <span class="pin" id="pinStart">용두암 스테이션 · 출발</span>
+        <span class="pin end" id="pinEnd">동문시장 스테이션 · 도착</span>
+        <span class="wind-tag">서풍 5m/s →</span>
+        <div class="cap"><div><b>바람을 등지고 해안 4km</b><span>가방은 출발 스테이션에, 샤워는 도착 스테이션에서</span></div><span>3D 예시 지도</span></div>
+      </div>
       <div class="cols">
         <div>
           <p class="label">바람을 등지고, 빈손으로</p>
@@ -747,5 +797,6 @@
 
   render(location.hash.slice(1));
 </script>
+<script type="module" src="js/hero3d.js"></script>
 </body>
 </html>
