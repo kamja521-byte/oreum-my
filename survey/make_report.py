@@ -1,4 +1,4 @@
-"""구글폼 응답 엑셀(survey/응답.xlsx)을 읽어 웹 리포트(report.html)를 만든다.
+"""구글폼 응답 엑셀(docs/설문결과.xlsx, 없으면 survey/응답.xlsx)을 읽어 웹 리포트(report.html)를 만든다.
 
 쓰는 법 (저장소 맨 위 폴더에서):
     python survey/make_report.py
@@ -8,7 +8,6 @@
 """
 
 import html
-import json
 import re
 import sys
 import zipfile
@@ -16,7 +15,11 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
-XLSX = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "survey" / "응답.xlsx"
+# 기본 입력: docs/설문결과.xlsx (없으면 survey/응답.xlsx)
+DEFAULT_XLSX = ROOT / "docs" / "설문결과.xlsx"
+if not DEFAULT_XLSX.exists():
+    DEFAULT_XLSX = ROOT / "survey" / "응답.xlsx"
+XLSX = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_XLSX
 OUT = ROOT / "report.html"
 
 # 응답이 가상인지 실제인지. 실제 설문 결과로 다시 만들 때 False로 바꾼다.
@@ -175,6 +178,26 @@ def groups(answers):
 
 
 # ── HTML 만들기 ───────────────────────────────────────────
+# 문항마다 그래프 모양: bar(가로 막대), donut(원형), column(세로 막대)
+CHART = {1: "column", 2: "donut", 3: "bar", 4: "bar", 5: "column", 6: "bar", 7: "bar", 8: "donut", 9: "bar"}
+# 여러 개 고르는 문항과 보기가 많은 문항은 많이 고른 순서로 정렬한다.
+SORTED = {3, 4, 7, 9}
+# 원형 그래프 조각 색 (categorical 1~5번, 순서 고정)
+SLOTS = 5
+
+# 주관식 답변을 묶는 주제와 찾을 낱말 (위에서부터 먼저 맞는 주제에 넣는다)
+THEMES = [
+    ("운동화·장비 대여", ["운동화", "대여", "장비", "사이즈", "빌려", "shoes", "rental", "rent", "gear"]),
+    ("샤워·씻을 곳", ["샤워", "씻", "shower", "wash"]),
+    ("짐 보관", ["짐", "캐리어", "맡기", "맡길", "보관", "luggage", "bag", "locker", "baggage"]),
+    ("함께 달리기·안전", ["같이", "함께", "연결", "무서", "안전", "밤", "together", "group", "safe", "partner"]),
+    ("풍경·기록·날씨", ["일출", "일몰", "사진", "카드", "날씨", "바람", "풍경", "sunrise", "sunset", "photo", "weather", "view"]),
+    ("코스 추천", ["코스", "초보", "짧은", "걷기", "오름", "길", "course", "route", "trail", "beginner", "path"]),
+    ("아이·가족", ["아이", "가족", "유모차", "부모", "kid", "child", "family"]),
+    ("외국어 안내", ["영어", "외국어", "번역", "english", "language", "translation"]),
+]
+
+
 def pct(x, total):
     return 0 if total == 0 else round(x * 100 / total)
 
@@ -183,94 +206,237 @@ def esc(s):
     return html.escape(str(s))
 
 
-def bar_chart(n, data, total):
-    title, kind, opts = Q[n]
-    counts = data["counts"]
-    labels = list(counts.keys())
-    maxv = max(counts.values()) or 1
-    top = max(counts.values())
-    unit = "응답자 중 고른 비율" if kind == "many" else "응답 비율"
+def label_of(n, label):
+    """보기 앞에 설문지의 번호(①②…)를 붙인다."""
+    kind, opts = Q[n][1], Q[n][2]
+    if kind == "scale":
+        return f"{label}점"
+    if label in opts:
+        return f"{NUM[opts.index(label)]} {label}"
+    return label
+
+
+def ordered_items(n, counts):
+    items = list(counts.items())
+    if n in SORTED:
+        items.sort(key=lambda kv: (kv[0] == "기타", -kv[1]))
+    return items
+
+
+def table_html(n, items, total):
+    rows = "".join(
+        f"<tr><td>{esc(label_of(n, k))}</td><td>{v}</td><td>{pct(v, total)}%</td></tr>" for k, v in items
+    )
+    return (f'<details><summary>표로 보기</summary><table><thead><tr><th>보기</th><th>명</th><th>비율</th></tr></thead>'
+            f"<tbody>{rows}</tbody></table></details>")
+
+
+def bar_html(n, items, total):
+    maxv = max((v for _, v in items), default=0) or 1
+    top = max((v for _, v in items), default=0)
     rows = []
-    for i, label in enumerate(labels):
-        v = counts[label]
-        p = pct(v, total)
-        if kind == "scale":
-            name = f"{label}점"
-        elif label == "기타":
-            name = "기타"
-        else:
-            name = f"{NUM[i]} {label}"
-        w = v * 100 / maxv
+    for k, v in items:
+        name, p = label_of(n, k), pct(v, total)
         rows.append(
             f'<div class="row"><div class="lab">{esc(name)}</div>'
-            f'<div class="track"><div class="bar{" top" if v == top and v > 0 else ""}" style="width:{w:.1f}%" '
+            f'<div class="track"><div class="bar{" top" if v == top and v > 0 else ""}" style="width:{v * 100 / maxv:.1f}%" '
             f'tabindex="0" data-tip="{esc(name)}&#10;{v}명 · {p}%" aria-label="{esc(name)}: {v}명, {p}%"></div>'
             f'<span class="val">{p}%</span></div></div>'
         )
-    table = "".join(
-        f"<tr><td>{esc(r)}</td><td>{counts[r]}</td><td>{pct(counts[r], total)}%</td></tr>" for r in labels
+    return f'<div class="chart">{"".join(rows)}</div>'
+
+
+def column_html(n, items, total):
+    maxv = max((v for _, v in items), default=0) or 1
+    top = max((v for _, v in items), default=0)
+    cols = []
+    for k, v in items:
+        name, p = label_of(n, k), pct(v, total)
+        short = name if Q[n][1] == "scale" else name.split(" ", 1)[1]
+        cols.append(
+            f'<div class="col"><div class="plot"><span class="val">{p}%</span>'
+            f'<div class="cbar{" top" if v == top and v > 0 else ""}" style="height:{max(v * 130 / maxv, 2):.0f}px" tabindex="0" '
+            f'data-tip="{esc(name)}&#10;{v}명 · {p}%" aria-label="{esc(name)}: {v}명, {p}%"></div></div>'
+            f'<div class="clab">{esc(short)}</div></div>'
+        )
+    return f'<div class="columns">{"".join(cols)}</div>'
+
+
+def donut_html(n, items, total):
+    r, c = 54, 2 * 3.14159265 * 54
+    gap = 2.5
+    start = 0.0
+    segs, legend = [], []
+    s = sum(v for _, v in items) or 1
+    for i, (k, v) in enumerate(items):
+        name, p = label_of(n, k), pct(v, total)
+        slot = min(i, SLOTS - 1) + 1
+        length = c * v / s
+        if v > 0:
+            dash = max(length - gap, 0.5)
+            segs.append(
+                f'<circle class="seg s{slot}" r="{r}" cx="80" cy="80" fill="none" stroke-width="26" '
+                f'stroke-dasharray="{dash:.2f} {c - dash:.2f}" stroke-dashoffset="{-start:.2f}" '
+                f'tabindex="0" data-tip="{esc(name)}&#10;{v}명 · {p}%" aria-label="{esc(name)}: {v}명, {p}%"></circle>'
+            )
+        start += length
+        legend.append(f'<li><span class="sw s{slot}"></span><span class="ln">{esc(name)}</span><b>{p}%</b></li>')
+    return (
+        f'<div class="donut"><svg viewBox="0 0 160 160" role="img" aria-label="{esc(Q[n][0])} 원형 그래프">'
+        f'<g transform="rotate(-90 80 80)">{"".join(segs)}</g>'
+        f'<text x="80" y="76" class="dc">{total}명</text><text x="80" y="96" class="dl">응답</text></svg>'
+        f'<ul class="legend">{"".join(legend)}</ul></div>'
     )
+
+
+def chart_card(n, data, total, analysis):
+    title, kind, _ = Q[n]
+    items = ordered_items(n, data["counts"])
+    form = CHART[n]
+    body = {"bar": bar_html, "column": column_html, "donut": donut_html}[form](n, items, total)
+    unit = "응답자 중 고른 비율 (여러 개 선택)" if kind == "many" else "응답 비율"
     others = ""
     if data["others"]:
-        items = "".join(f"<li>{esc(x)}</li>" for x in data["others"])
-        others = f'<details><summary>기타 답변 {len(data["others"])}개</summary><ul class="others">{items}</ul></details>'
+        li = "".join(f"<li>{esc(x)}</li>" for x in data["others"])
+        others = f'<details><summary>기타 답변 {len(data["others"])}개</summary><ul class="others">{li}</ul></details>'
+    text = "".join(f"<p>{x}</p>" for x in analysis)
     return (
         f'<section class="card" id="q{n}"><h3><span class="qn">{n}</span>{esc(title)}</h3>'
-        f'<p class="sub">{unit} · 응답자 {total}명</p>'
-        f'<div class="chart">{"".join(rows)}</div>'
-        f'<details><summary>표로 보기</summary><table><thead><tr><th>보기</th><th>명</th><th>비율</th></tr></thead>'
-        f"<tbody>{table}</tbody></table></details>{others}</section>"
+        f'<p class="sub">{unit} · 응답자 {total}명</p>{body}'
+        f'<div class="analysis"><b>분석</b>{text}</div>'
+        f"{table_html(n, items, total)}{others}</section>"
     )
+
+
+# ── 문항별 분석 문장 ───────────────────────────────────────
+def analyze(t, answers, total):
+    def c(n, k):
+        return t[n]["counts"].get(k, 0)
+
+    def P(x):
+        return f"<b>{pct(x, total)}%</b>"
+
+    def top(n, k=1):
+        items = [(a, b) for a, b in t[n]["counts"].items() if a != "기타"]
+        return sorted(items, key=lambda kv: -kv[1])[:k]
+
+    o = {n: Q[n][2] for n in Q}
+    A = {}
+
+    weekly = c(1, o[1][2]) + c(1, o[1][3])
+    t1 = top(1)[0]
+    A[1] = [f"주 1회 이상 운동하는 사람이 {P(weekly)}, 거의 안 하는 사람이 {P(c(1, o[1][0]))}예요.",
+            f"가장 많은 답은 '{esc(t1[0])}'({pct(t1[1], total)}%)로, 평소 운동하는 여행자가 적지 않아요."]
+
+    wanted = c(2, o[2][1])
+    A[2] = [f"제주에서 운동을 '하고 싶었지만 못 했다'는 사람이 {P(wanted)}이고, 실제로 해 본 사람은 {P(c(2, o[2][0]))}예요.",
+            "하고 싶었지만 못 한 사람들이 이 서비스가 가장 먼저 도울 수 있는 사용자예요." if wanted >= c(2, o[2][0])
+            else "이미 해 본 사람이 더 많아, 처음 시도하는 사람보다 더 편하게 하려는 사람을 겨냥하는 편이 맞아요."]
+
+    gear = sum(1 for a in answers if set(parse_many(a[3], o[3])[0]) & set(o[3][0:3]))
+    t3 = top(3, 2)
+    A[3] = [f"가장 많이 고른 이유는 '{esc(t3[0][0])}'({pct(t3[0][1], total)}%)와 '{esc(t3[1][0])}'({pct(t3[1][1], total)}%)예요.",
+            f"준비물·샤워·짐 보관(①②③) 중 하나라도 고른 사람이 {P(gear)}로, 스테이션이 풀려는 문제와 맞닿아 있어요."]
+
+    t4 = top(4, 2)
+    A[4] = [f"딱 하나만 고르게 하면 '{esc(t4[0][0])}'가 {P(t4[0][1])}로 가장 커요.",
+            f"여러 개 고를 때 1위('{esc(t3[0][0])}')와 비교하면, 자주 겪는 불편과 가장 큰 걸림돌이 "
+            + ("같아요." if t4[0][0] == t3[0][0] else "달라요. 가장 큰 걸림돌을 먼저 풀어야 해요.")]
+
+    mean5 = sum(int(k) * v for k, v in t[5]["counts"].items()) / (total or 1)
+    hi, lo = c(5, "4") + c(5, "5"), c(5, "1") + c(5, "2")
+    A[5] = [f"평균 <b>{mean5:.1f}점</b>이고, 4~5점이 {P(hi)}, 1~2점이 {P(lo)}예요.",
+            "써 보고 싶은 사람이 그렇지 않은 사람보다 확실히 많아요." if hi >= 2 * lo
+            else "관심은 있지만 확신은 약해서, 첫 이용 혜택처럼 처음 써 보게 하는 장치가 필요해요."]
+
+    pay = total - c(6, o[6][4])
+    over10k = c(6, o[6][1]) + c(6, o[6][2]) + c(6, o[6][3])
+    t6 = top(6)[0]
+    A[6] = [f"돈을 내고 쓰겠다는 사람이 {P(pay)}이고, 1만 원 이상 낼 수 있다는 사람은 {P(over10k)}예요.",
+            f"가장 많은 답은 '{esc(t6[0])}'({pct(t6[1], total)}%)라, 1회 이용권 값은 이 구간에서 정하는 게 안전해요."]
+
+    t7 = top(7, 2)
+    wind = c(7, o[7][0])
+    rank_wind = [k for k, _ in top(7, 6)].index(o[7][0]) + 1
+    A[7] = [f"가장 끌리는 AI 기능은 '{esc(t7[0][0])}'({pct(t7[0][1], total)}%), 다음은 '{esc(t7[1][0])}'({pct(t7[1][1], total)}%)예요.",
+            f"서비스의 차별점인 바람 코스(①)는 {P(wind)}로 {rank_wind}위예요."
+            + (" 차별점이 실제로 끌리는 기능이라는 뜻이에요." if rank_wind <= 2 else " 차별점을 더 쉽게 설명하거나 다른 기능과 묶어야 해요.")]
+
+    share = c(8, o[8][0]) + c(8, o[8][1])
+    A[8] = [f"러닝 카드를 공유할 것 같다(①·②)는 사람이 {P(share)}, 관심 없다는 사람이 {P(c(8, o[8][3]))}예요.",
+            f"'꼭 공유'는 {P(c(8, o[8][0]))}뿐이라, 카드를 공유하고 싶을 만큼 예쁘게 만드는 것이 확산의 열쇠예요."]
+
+    run = c(9, o[9][0])
+    t9 = top(9, 2)
+    no_run = sum(1 for a in answers if o[9][0] not in parse_many(a[9], o[9])[0])
+    A[9] = [f"해 보고 싶은 활동 1위는 '{esc(t9[0][0])}'({pct(t9[0][1], total)}%), 2위는 '{esc(t9[1][0])}'({pct(t9[1][1], total)}%)예요.",
+            f"러닝을 고른 사람은 {P(run)}이고, 러닝 없이 다른 활동만 고른 사람도 {P(no_run)}라 걷기·바다 활동도 함께 다룰 만해요."]
+    return A
+
+
+def themes(free):
+    groups_ = {name: [] for name, _ in THEMES}
+    groups_["그 밖의 의견"] = []
+    for text in free:
+        low = text.lower()
+        for name, words in THEMES:
+            if any(w in low for w in words):
+                groups_[name].append(text)
+                break
+        else:
+            groups_["그 밖의 의견"].append(text)
+    out = [(k, v) for k, v in groups_.items() if v]
+    out.sort(key=lambda kv: (kv[0] == "그 밖의 의견", -len(kv[1])))
+    return out
+
+
+def themes_html(free):
+    if not free:
+        return '<section class="card"><p>자유 답변이 없어요.</p></section>'
+    groups_ = themes(free)
+    maxv = max(len(v) for _, v in groups_)
+    cards = []
+    for i, (name, texts) in enumerate(groups_, 1):
+        counts = {}
+        for x in texts:
+            counts[x] = counts.get(x, 0) + 1
+        li = ""
+        for x, k in sorted(counts.items(), key=lambda kv: -kv[1]):
+            times = f' <span class="times">×{k}</span>' if k > 1 else ""
+            li += f"<li>{esc(x)}{times}</li>"
+        p = pct(len(texts), len(free))
+        cards.append(
+            f'<div class="theme"><div class="th"><span class="rank">{i}</span><b>{esc(name)}</b>'
+            f'<span class="tn">{len(texts)}개 · {p}%</span></div>'
+            f'<div class="track"><div class="bar{" top" if i == 1 else ""}" style="width:{len(texts) * 100 / maxv:.1f}%" '
+            f'tabindex="0" data-tip="{esc(name)}&#10;{len(texts)}개 · 자유 답변 중 {p}%"></div></div>'
+            f'<ul class="free">{li}</ul></div>'
+        )
+    top_name, top_texts = groups_[0]
+    note = (f'<div class="analysis"><b>분석</b><p>자유 답변 {len(free)}개를 비슷한 내용끼리 묶으면 '
+            f"'{esc(top_name)}'가 {len(top_texts)}개({pct(len(top_texts), len(free))}%)로 가장 많아요.</p>"
+            "<p>낱말로 자동으로 묶었기 때문에, 한 답변에 여러 주제가 섞여 있으면 먼저 맞은 주제 하나에만 들어가요.</p></div>")
+    return f'<section class="card">{"".join(cards)}{note}</section>'
 
 
 def build(answers):
     total = len(answers)
     t = tally(answers)
     g = groups(answers)
+    A = analyze(t, answers, total)
 
     c5 = t[5]["counts"]
-    mean5 = sum(int(k) * v for k, v in c5.items()) / total
+    mean5 = sum(int(k) * v for k, v in c5.items()) / (total or 1)
     like = c5["4"] + c5["5"]
     c6 = t[6]["counts"]
     pay = total - c6["돈을 내고 쓰지는 않겠다"]
-    pay10k = c6["1만 원 ~ 1만 5천 원"] + c6["1만 5천 원 ~ 2만 원"] + c6["2만 원 이상"]
     c8 = t[8]["counts"]
     share = c8["꼭 공유할 것 같다"] + c8["마음에 들면 공유할 것 같다"]
-    o3 = Q[3][2]
-    gear = sum(1 for a in answers if set(parse_many(a[3], o3)[0]) & set(o3[0:3]))
-
-    def ranked(n, k=2):
-        c = {x: v for x, v in t[n]["counts"].items() if x != "기타"}
-        return sorted(c.items(), key=lambda kv: -kv[1])[:k]
-
-    r3 = ranked(3)
-    r4 = ranked(4, 1)
-    r7 = ranked(7)
-    r9 = ranked(9, 3)
-
-    if r3[0][1] == r3[1][1]:
-        top3 = (f"운동을 망설이는 이유는 <b>{esc(r3[0][0])}</b>, <b>{esc(r3[1][0])}</b> 두 가지가 "
-                f"{pct(r3[0][1], total)}%로 공동 1위예요.")
-    else:
-        top3 = (f"운동을 망설이는 이유 1위는 <b>{esc(r3[0][0])}</b>({pct(r3[0][1], total)}%), "
-                f"2위는 <b>{esc(r3[1][0])}</b>({pct(r3[1][1], total)}%)예요.")
-    insights = [
-        ("문제", top3 + f" 준비물·샤워·짐 보관(①②③) 중 하나라도 고른 사람은 <b>{pct(gear, total)}%</b>예요. "
-                 f"가장 큰 걸림돌 하나만 고르게 하면 <b>{esc(r4[0][0])}</b>({pct(r4[0][1], total)}%)가 가장 많아요."),
-        ("해결책", f"이용 의향 평균은 <b>{mean5:.1f}점</b>이고, 4~5점을 준 사람이 <b>{pct(like, total)}%</b>예요. "
-                   f"돈을 내고 쓰겠다는 사람은 <b>{pct(pay, total)}%</b>, 1만 원 이상 낼 수 있다는 사람은 <b>{pct(pay10k, total)}%</b>예요."),
-        ("AI 기능", f"가장 끌리는 AI 기능은 <b>{esc(r7[0][0])}</b>({pct(r7[0][1], total)}%), 다음은 <b>{esc(r7[1][0])}</b>({pct(r7[1][1], total)}%)예요."),
-        ("확산", f"러닝 카드를 공유할 것 같다(①·②)는 사람은 <b>{pct(share, total)}%</b>예요."),
-        ("활동", "해 보고 싶은 활동은 " + ", ".join(f"<b>{esc(k)}</b>({pct(v, total)}%)" for k, v in r9) + " 순이에요."),
-    ]
 
     gnames = {"A": "짐 때문에 포기한 러너", "B": "혼자가 불안한 입문자", "C": "기록하고 나누는 여행자", "D": "러닝보다 오름과 바다"}
-    grows = "".join(
-        f"<tr><td>{k}. {gnames[k]}</td><td>{v}명</td><td>{pct(v, total)}%</td></tr>" for k, v in g.items()
-    )
+    grows = "".join(f"<tr><td>{k}. {gnames[k]}</td><td>{v}명</td><td>{pct(v, total)}%</td></tr>" for k, v in g.items())
 
     free = [a[10] for a in answers if a[10]]
-    free_html = "".join(f"<li>{esc(x)}</li>" for x in free) or "<li>자유 답변이 없어요.</li>"
 
     tiles = [
         (f"{total}명", "응답자"),
@@ -280,28 +446,18 @@ def build(answers):
         (f"{pct(share, total)}%", "러닝 카드 공유 의향"),
     ]
     tiles_html = "".join(f'<div class="tile"><div class="big">{a}</div><div class="cap">{b}</div></div>' for a, b in tiles)
-
-    charts = "".join(bar_chart(n, t[n], total) for n in Q)
+    charts = "".join(chart_card(n, t[n], total, A[n]) for n in Q)
 
     banner = (
-        '<div class="warn" role="note"><b>가상 응답이에요.</b> 아래 숫자는 실제 사람이 아니라, '
-        '페르소나 그룹(A~D)을 바탕으로 자동으로 만들어 구글폼에 제출한 실습용 응답 50개에서 나왔어요. '
+        '<div class="warn" role="note"><b>가상 응답이에요.</b> 아래 숫자는 실제 사람이 아니라 '
+        '실습을 위해 자동으로 만들어 구글폼에 제출한 응답에서 나왔어요. '
         '기획 판단의 근거로 쓰지 말고, 실제 설문을 받은 뒤 이 리포트를 다시 만들어야 해요.</div>'
         if SIMULATED else ""
     )
-    title_tag = "[실습·가상 응답] " if SIMULATED else ""
-
     return TEMPLATE.format(
-        title_tag=title_tag,
-        banner=banner,
-        total=total,
-        tiles=tiles_html,
-        insights="".join(f"<li><span class='tag'>{k}</span>{v}</li>" for k, v in insights),
-        grows=grows,
-        charts=charts,
-        free=free_html,
-        nfree=len(free),
-        source=esc(XLSX.name),
+        title_tag="[실습·가상 응답] " if SIMULATED else "",
+        banner=banner, total=total, tiles=tiles_html, grows=grows, charts=charts,
+        themes=themes_html(free), nfree=len(free), source=esc(XLSX.name),
     )
 
 
@@ -317,7 +473,8 @@ TEMPLATE = """<!DOCTYPE html>
   --bg: #f6f7f9; --surface-1: #ffffff; --line: #e3e6ea;
   --text-primary: #191919; --text-secondary: #666666;
   --series-1: #257de0; --series-1-top: #1a5fae; --track: #eef1f5;
-  --brand: #1d3557; --accent: #f47230;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+  --brand: #1d3557; --accent: #c2552d; --note-bg: #f3f6fa;
   --warn-bg: #fff4e5; --warn-line: #f2a600;
 }}
 @media (prefers-color-scheme: dark) {{
@@ -326,7 +483,8 @@ TEMPLATE = """<!DOCTYPE html>
     --bg: #111214; --surface-1: #191919; --line: #2c2f33;
     --text-primary: #efefef; --text-secondary: #9c9c9c;
     --series-1: #338ced; --series-1-top: #6aaaf2; --track: #24272b;
-    --brand: #9fb8d9; --accent: #e76624;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+    --brand: #9fb8d9; --accent: #e76624; --note-bg: #20242a;
     --warn-bg: #2d2412; --warn-line: #d28e05;
   }}
 }}
@@ -334,7 +492,7 @@ TEMPLATE = """<!DOCTYPE html>
 body {{ margin: 0; }}
 .viz-root {{ background: var(--bg); color: var(--text-primary); min-height: 100vh;
   font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; line-height: 1.6; }}
-.wrap {{ max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }}
+.wrap {{ max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }}
 header h1 {{ margin: 0 0 4px; font-size: 26px; color: var(--brand); }}
 header p {{ margin: 0; color: var(--text-secondary); }}
 .warn {{ margin: 20px 0; padding: 14px 16px; background: var(--warn-bg); border-left: 4px solid var(--warn-line); border-radius: 8px; }}
@@ -343,32 +501,64 @@ h2 {{ font-size: 19px; margin: 36px 0 12px; }}
 .tile {{ background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }}
 .big {{ font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }}
 .cap {{ color: var(--text-secondary); font-size: 14px; }}
-.insights {{ list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }}
-.insights li {{ background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }}
-.tag {{ display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent);
-  border-radius: 999px; padding: 0 8px; margin-right: 8px; }}
-.grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; }}
-@media (max-width: 480px) {{ .grid {{ grid-template-columns: 1fr; }} }}
+.grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }}
+@media (max-width: 520px) {{ .grid {{ grid-template-columns: 1fr; }} }}
 .card {{ background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }}
 .card h3 {{ margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: baseline; }}
 .qn {{ color: var(--text-secondary); font-variant-numeric: tabular-nums; }}
-.sub {{ margin: 2px 0 12px; color: var(--text-secondary); font-size: 13px; }}
+.sub {{ margin: 2px 0 14px; color: var(--text-secondary); font-size: 13px; }}
+/* 가로 막대 */
 .row {{ margin-bottom: 10px; }}
 .lab {{ font-size: 13px; margin-bottom: 3px; }}
 .track {{ display: flex; align-items: center; gap: 8px; }}
-.bar {{ height: 16px; min-width: 2px; background: var(--series-1); border-radius: 0 4px 4px 0; cursor: default; }}
-.bar.top {{ background: var(--series-1-top); }}
-.bar:hover, .bar:focus {{ outline: 2px solid var(--text-primary); outline-offset: 2px; }}
+.bar {{ height: 16px; min-width: 2px; background: var(--series-1); border-radius: 0 4px 4px 0; }}
+.bar.top, .cbar.top {{ background: var(--series-1-top); }}
 .val {{ font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }}
+/* 세로 막대 */
+.columns {{ display: flex; gap: 10px; }}
+.col {{ flex: 1; display: flex; flex-direction: column; align-items: stretch; }}
+.plot {{ height: 156px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--line); }}
+.cbar {{ width: 24px; background: var(--series-1); border-radius: 4px 4px 0 0; }}
+.plot .val {{ margin-bottom: 4px; }}
+.clab {{ font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 6px; line-height: 1.35; word-break: keep-all; }}
+/* 원형 */
+.donut {{ display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }}
+.donut svg {{ width: 160px; height: 160px; flex: none; }}
+.seg {{ cursor: default; }}
+.s1 {{ stroke: var(--s1); background: var(--s1); }} .s2 {{ stroke: var(--s2); background: var(--s2); }}
+.s3 {{ stroke: var(--s3); background: var(--s3); }} .s4 {{ stroke: var(--s4); background: var(--s4); }}
+.s5 {{ stroke: var(--s5); background: var(--s5); }}
+.dc {{ font-size: 20px; font-weight: 700; text-anchor: middle; fill: var(--text-primary); }}
+.dl {{ font-size: 12px; text-anchor: middle; fill: var(--text-secondary); }}
+.legend {{ list-style: none; margin: 0; padding: 0; flex: 1; min-width: 180px; font-size: 13px; }}
+.legend li {{ display: flex; align-items: center; gap: 8px; padding: 3px 0; }}
+.legend .ln {{ flex: 1; }}
+.legend b {{ font-variant-numeric: tabular-nums; }}
+.sw {{ width: 12px; height: 12px; border-radius: 3px; flex: none; }}
+[data-tip]:focus {{ outline: 2px solid var(--text-primary); outline-offset: 2px; }}
+.bar:hover, .cbar:hover {{ outline: 2px solid var(--text-primary); outline-offset: 2px; }}
+.seg:hover {{ stroke-width: 30; }}
+/* 분석 */
+.analysis {{ margin-top: 14px; padding: 10px 12px; background: var(--note-bg); border-radius: 8px; font-size: 14px; }}
+.analysis > b {{ display: block; font-size: 12px; color: var(--accent); margin-bottom: 2px; }}
+.analysis p {{ margin: 2px 0; }}
 details {{ margin-top: 8px; font-size: 13px; }}
 summary {{ cursor: pointer; color: var(--text-secondary); }}
 table {{ border-collapse: collapse; width: 100%; margin-top: 6px; }}
 th, td {{ text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }}
 td:nth-child(n+2), th:nth-child(n+2) {{ text-align: right; font-variant-numeric: tabular-nums; }}
-.others, .free {{ margin: 6px 0 0; padding-left: 20px; }}
-.free li {{ margin-bottom: 6px; }}
+.others {{ margin: 6px 0 0; padding-left: 20px; }}
+/* 주관식 주제 */
+.theme {{ padding: 12px 0; border-bottom: 1px solid var(--line); }}
+.theme:first-child {{ padding-top: 0; }}
+.th {{ display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }}
+.rank {{ font-size: 12px; font-weight: 700; color: var(--text-secondary); min-width: 14px; }}
+.tn {{ margin-left: auto; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }}
+.free {{ margin: 8px 0 0; padding-left: 20px; font-size: 14px; }}
+.free li {{ margin-bottom: 3px; }}
+.times {{ color: var(--text-secondary); font-size: 12px; }}
 #tip {{ position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1);
-  font-size: 13px; padding: 6px 10px; border-radius: 6px; white-space: pre-line; opacity: 0; transition: opacity .1s; max-width: 280px; }}
+  font-size: 13px; padding: 6px 10px; border-radius: 6px; white-space: pre-line; opacity: 0; transition: opacity .1s; max-width: 280px; z-index: 10; }}
 footer {{ margin-top: 40px; color: var(--text-secondary); font-size: 13px; }}
 a {{ color: var(--series-1); }}
 </style>
@@ -385,20 +575,17 @@ a {{ color: var(--series-1); }}
 <h2>한눈에 보기</h2>
 <div class="tiles">{tiles}</div>
 
-<h2>가설별로 보면</h2>
-<ul class="insights">{insights}</ul>
+<h2>문항별 결과</h2>
+<div class="grid">{charts}</div>
+
+<h2>10. "이런 게 있으면 좋겠다" 자유 답변 ({nfree}개, 비슷한 내용끼리 묶음)</h2>
+{themes}
 
 <h2>페르소나 그룹에 해당하는 응답자</h2>
 <section class="card">
 <p class="sub" style="margin-top:0">docs/페르소나.md의 그룹 규칙으로 나눴어요. 한 사람이 여러 그룹에 들어갈 수도, 어느 그룹에도 안 들어갈 수도 있어요.</p>
 <table><thead><tr><th>그룹</th><th>명</th><th>비율</th></tr></thead><tbody>{grows}</tbody></table>
 </section>
-
-<h2>문항별 결과</h2>
-<div class="grid">{charts}</div>
-
-<h2>10. "이런 게 있으면 좋겠다" 자유 답변 ({nfree}개)</h2>
-<section class="card"><ul class="free">{free}</ul></section>
 
 <footer>
   자료: 구글폼 응답 엑셀({source}) · survey/make_report.py로 만든 페이지예요.
@@ -437,4 +624,4 @@ if __name__ == "__main__":
         sys.exit(f"엑셀 파일이 없어요: {XLSX}\n구글 시트에서 받은 xlsx를 이 위치에 저장한 뒤 다시 실행해 주세요.")
     data = load()
     OUT.write_text(build(data), encoding="utf-8")
-    print(f"응답 {len(data)}개로 {OUT.name}을 만들었어요.")
+    print(f"{XLSX.name}의 응답 {len(data)}개로 {OUT.name}을 만들었어요.")
