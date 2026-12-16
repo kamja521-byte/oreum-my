@@ -81,9 +81,9 @@ async function start() {
   const tubeIndexCount = tubeGeo.index.count;
 
   // 코스를 따라 걷는 돌하르방
-  const runner = makeHareubang(THREE, rand);
+  const runner = makeHareubang(THREE);
   const glow = new THREE.PointLight(0xdfe9ff, 3, 3, 1.6);   // 얼굴을 비추는 은은한 빛
-  glow.position.set(0, 1.1, 0.9);
+  glow.position.set(0, 0.8, 0.8);
   runner.add(glow);
   scene.add(runner);
 
@@ -179,10 +179,10 @@ async function start() {
     const run = Math.min(1, Math.max(0, (k - 0.05) / 0.7)) * 0.9;
     const walking = run > 0 && run < 0.9;
     const step = walking ? t * 7 : 0;
-    runner.position.copy(curve.getPointAt(run)).add(new THREE.Vector3(0, Math.abs(Math.sin(step)) * 0.12 - 0.02, 0));
+    runner.position.copy(curve.getPointAt(run)).add(new THREE.Vector3(0, Math.abs(Math.sin(step)) * 0.18 - 0.02, 0));   // 통통 튀며 걸어요
     const dir = curve.getTangentAt(run);
     // 얼굴은 카메라 쪽을 보고, 가는 방향으로 살짝 몸을 틀어요
-    runner.rotation.set(0, 0.3 * Math.sign(dir.x), Math.sin(step) * 0.12);
+    runner.rotation.set(0, 0.3 * Math.sign(dir.x), Math.sin(step) * 0.18);
 
     // 바람
     const dt = Math.min(0.05, t - (frame.last ?? t));
@@ -220,54 +220,47 @@ async function start() {
   window.addEventListener('hashchange', () => requestAnimationFrame(() => { resize(); frame(time); }));
 }
 
-// 돌하르방: 제주 현무암 석상. 벙거지 모자, 툭 튀어나온 왕눈, 큰 코, 배 위에 포갠 두 손
-function makeHareubang(THREE, rand) {
-  const stone = new THREE.MeshStandardMaterial({ color: 0x50565b, roughness: 1, flatShading: true });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x2c3135, roughness: 1, flatShading: true });
-  // 현무암처럼 울퉁불퉁하게 꼭짓점을 조금씩 흔들어요
-  const rough = (geo, amt = 0.012) => {
-    const p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      p.setXYZ(i, p.getX(i) + (rand() - 0.5) * amt, p.getY(i) + (rand() - 0.5) * amt, p.getZ(i) + (rand() - 0.5) * amt);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  };
-  const part = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
-    const m = new THREE.Mesh(rough(geo), mat);
-    m.position.set(x, y, z); m.scale.set(sx, sy, sz);
-    g.add(m);
-    return m;
-  };
+// 꼬마 돌하르방: 큰 머리에 짧은 몸(2등신), 둥근 벙거지 모자, 반짝이는 왕눈, 발그레한 볼, 배 위의 작은 두 손
+function makeHareubang(THREE) {
+  const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+  const stone = mat(0x5d646a);
+  const dark = mat(0x343a3f);
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const cheek = new THREE.MeshBasicMaterial({ color: 0xf4a3a0, transparent: true, opacity: 0.85 });
   const g = new THREE.Group();
+  const part = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(x, y, z); o.scale.set(sx, sy, sz);
+    g.add(o);
+    return o;
+  };
+  const ball = (r, w = 20, h = 16) => new THREE.SphereGeometry(r, w, h);
 
-  // 받침돌과 몸통 (아래가 살짝 넓은 기둥)
-  part(new THREE.CylinderGeometry(0.3, 0.33, 0.1, 12), dark, 0, 0.05, 0);
-  const body = [];
-  [[0, 0], [0.25, 0], [0.26, 0.1], [0.27, 0.35], [0.24, 0.55], [0.19, 0.62], [0, 0.62]].forEach(([x, y]) => body.push(new THREE.Vector2(x, y)));
-  part(new THREE.LatheGeometry(body, 14), stone, 0, 0.1, 0);
+  // 몸: 통통한 달걀 모양, 짧은 발 두 개
+  part(ball(0.2), stone, 0, 0.2, 0, 1, 0.95, 0.9);
+  for (const s of [-1, 1]) part(ball(0.07, 12, 10), dark, s * 0.09, 0.03, 0.05, 1, 0.6, 1.3);
+  // 배 위에 포갠 작은 두 손
+  part(new THREE.CapsuleGeometry(0.04, 0.12, 6, 10), stone, -0.01, 0.27, 0.18, 1, 1, 0.8).rotation.z = Math.PI / 2;
+  part(new THREE.CapsuleGeometry(0.04, 0.12, 6, 10), stone, 0.02, 0.17, 0.19, 1, 1, 0.8).rotation.z = Math.PI / 2;
 
-  // 머리 (몸에 비해 크게)
-  part(new THREE.SphereGeometry(0.25, 14, 12), stone, 0, 0.92, 0, 1, 1.08, 0.92);
+  // 큰 머리
+  part(ball(0.27, 24, 18), stone, 0, 0.6, 0, 1, 0.95, 0.92);
+  // 벙거지 모자: 둥근 꼭대기 + 도톰한 테
+  part(ball(0.21, 20, 12), stone, 0, 0.8, -0.01, 1, 0.9, 1);
+  part(new THREE.TorusGeometry(0.22, 0.04, 10, 24), dark, 0, 0.77, -0.01).rotation.x = Math.PI / 2;
 
-  // 벙거지 모자: 둥근 꼭대기 + 테
-  part(new THREE.CylinderGeometry(0.2, 0.24, 0.2, 14), stone, 0, 1.18, -0.01);
-  part(new THREE.SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), stone, 0, 1.27, -0.01, 1, 0.75, 1);
-  part(new THREE.TorusGeometry(0.235, 0.03, 6, 18), dark, 0, 1.1, -0.01).rotation.x = Math.PI / 2;
-
-  // 왕눈 두 개, 큰 코, 꾹 다문 입
+  // 반짝이는 왕눈 두 개
   for (const s of [-1, 1]) {
-    part(new THREE.TorusGeometry(0.075, 0.018, 6, 14), dark, s * 0.1, 0.98, 0.2);      // 눈두덩
-    part(new THREE.SphereGeometry(0.07, 10, 8), stone, s * 0.1, 0.98, 0.2, 1, 0.95, 0.9); // 툭 튀어나온 왕눈
+    part(ball(0.07, 16, 12), dark, s * 0.1, 0.62, 0.21, 1, 1.1, 0.6);
+    part(ball(0.022, 10, 8), white, s * 0.1 - 0.02, 0.65, 0.255);   // 눈 반짝
+    part(ball(0.05, 12, 8), cheek, s * 0.17, 0.52, 0.2, 1, 0.6, 0.3); // 발그레한 볼
   }
-  part(new THREE.SphereGeometry(0.075, 10, 8), stone, 0, 0.87, 0.22, 1, 1.25, 0.9);
-  part(new THREE.BoxGeometry(0.16, 0.025, 0.03, 3, 1, 1), dark, 0, 0.77, 0.2);
+  // 동그란 코와 웃는 입
+  part(ball(0.05, 14, 10), stone, 0, 0.54, 0.25, 1, 0.9, 0.9);
+  const smile = part(new THREE.TorusGeometry(0.05, 0.012, 6, 16, Math.PI), dark, 0, 0.47, 0.235);
+  smile.rotation.z = Math.PI;
 
-  // 배 위의 두 손: 한 손은 가슴, 한 손은 배
-  part(new THREE.CapsuleGeometry(0.05, 0.2, 4, 8), stone, -0.02, 0.52, 0.24, 1, 1, 0.8).rotation.z = Math.PI / 2;
-  part(new THREE.CapsuleGeometry(0.05, 0.2, 4, 8), stone, 0.02, 0.38, 0.25, 1, 1, 0.8).rotation.z = Math.PI / 2;
-
-  g.scale.setScalar(1.7);
+  g.scale.setScalar(1.25);
   return g;
 }
 
