@@ -458,7 +458,7 @@ def themes_html(free):
 
 # ── 인사이트 5가지 ─────────────────────────────────────────
 def insights(t, answers, total, free):
-    """(제목, 근거 숫자, 앱 반영) 5개. 숫자에 따라 문장이 바뀐다."""
+    """(제목, 근거 숫자, 사이트 반영) 5개. 숫자에 따라 문장이 바뀐다."""
     def c(n, k):
         return t[n]["counts"].get(k, 0)
 
@@ -545,7 +545,7 @@ def insights_html(items):
     li = "".join(
         f'<li class="ins"><div class="in">{i}</div><div><p class="it">{title}</p>'
         f'<p class="ie"><span class="k">근거</span><span>{ev}</span></p>'
-        f'<p class="ia"><span class="k">앱 반영</span><span>{act}</span></p></div></li>'
+        f'<p class="ia"><span class="k">사이트 반영</span><span>{act}</span></p></div></li>'
         for i, (title, ev, act) in enumerate(items, 1)
     )
     return f'<ol class="insights">{li}</ol>'
@@ -735,7 +735,7 @@ def compare_html(answers):
     )
 
 
-# ── 그룹별 앱 기능 우선순위 ────────────────────────────────
+# ── 그룹별 기능 우선순위 ────────────────────────────────
 def theme_of(text):
     low = text.lower()
     for name, words in THEMES:
@@ -844,7 +844,7 @@ def priorities_html(answers, total):
 
     rules = "".join(f"<li><b>{no}. {esc(name)}</b>: {esc(desc)}</li>" for no, name, _, _, desc in FEATURES)
     return (
-        '<h2>그룹별 앱 기능 우선순위</h2>'
+        '<h2>그룹별 기능 우선순위</h2>'
         '<p class="lead">각 기능이 필요하다는 신호(아래 "점수 매긴 방법"의 답)를 보인 사람이 그룹 안에서 몇 %인지로 순위를 매겼어요. '
         '표에서 칸이 칠해진 것이 그 그룹의 1~3순위예요.</p>'
         f'{table}'

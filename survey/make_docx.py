@@ -292,7 +292,7 @@ def build():
     para(doc, "아래 숫자를 바탕으로 뽑은 핵심 발견이에요.", size=9.5, color=MUTED)
     for i, (title, ev, act) in enumerate(mr.insights(t, answers, total, free), 1):
         heading(doc, f"{i}. {plain(title)}", 3)
-        table(doc, ["구분", "내용"], [("근거", plain(ev)), ("앱 반영", plain(act))], [2.6, 14.4])  # 제목은 keep_with_next
+        table(doc, ["구분", "내용"], [("근거", plain(ev)), ("사이트 반영", plain(act))], [2.6, 14.4])  # 제목은 keep_with_next
 
     # 3. 대표 그룹
     segs = mr.segments(answers) if set(mr.PROFILE) <= mr.PRESENT else []
@@ -325,7 +325,7 @@ def build():
             kv_table(doc, rows)
 
         # 그룹별 기능 우선순위
-        heading(doc, "그룹별 앱 기능 우선순위", 2)
+        heading(doc, "그룹별 기능 우선순위", 2)
         para(doc, "각 기능이 필요하다는 신호(아래 표의 답)를 보인 사람이 그룹 안에서 몇 %인지로 순위를 매겼어요. "
                   "점수가 같으면 같은 순위이고, 칠한 칸이 그 그룹의 1~3위예요.", size=9.5, color=MUTED)
         ranked = [(name, mr.feature_scores(m)) for name, _, m in segs]
