@@ -38,10 +38,7 @@ function setup() {
 
   play.addEventListener('click', async () => {
     play.disabled = true;
-    // 지도 위쪽(안내·멈춤 버튼)이 머리글에 가려 있으면 보이는 곳까지 내려요
-    const top = box.getBoundingClientRect().top;
-    const header = document.querySelector('.site-header')?.offsetHeight || 0;
-    if (top < header + 8) box.scrollIntoView({ block: 'start', behavior: reduce.matches ? 'auto' : 'smooth' });
+    showMap();
     play.querySelector('b').textContent = '불러오는 중…';
     try {
       app ??= await build();
@@ -68,10 +65,17 @@ function setup() {
   // 체력을 바꾸면 그 코스로 다시 날아요
   document.getElementById('levelSeg').addEventListener('click', e => {
     if (!e.target.closest('button')) return;
-    setTimeout(() => { label(); if (app && state !== 'idle') begin(); });   // 화면의 체력 버튼이 먼저 바뀐 뒤에
+    setTimeout(() => { label(); if (app && state !== 'idle') { showMap(); begin(); } });   // 화면의 체력 버튼이 먼저 바뀐 뒤에
   });
   // 다른 화면으로 가면 멈춰요
   window.addEventListener('hashchange', () => { if (state !== 'idle' && !box.offsetParent) close(); });
+
+  // 지도 위쪽(안내·멈춤 버튼)이 머리글에 가려 있으면 보이는 곳까지 내려요
+  function showMap() {
+    const top = box.getBoundingClientRect().top;
+    const header = document.querySelector('.site-header')?.offsetHeight || 0;
+    if (top < header + 8) box.scrollIntoView({ block: 'start', behavior: reduce.matches ? 'auto' : 'smooth' });
+  }
 
   function setState(s) {
     state = s;
@@ -165,7 +169,7 @@ function setup() {
         lamps.count = n;
         for (let i = 0; i < n; i++) {
           const p = route.curve.getPointAt((i + 0.5) / n);
-          m.makeTranslation(p.x, 0.95, p.z - 0.32);
+          m.makeTranslation(p.x, p.y + 0.27, p.z - 0.32);
           lamps.setMatrixAt(i, m);
         }
         lamps.instanceMatrix.needsUpdate = true;

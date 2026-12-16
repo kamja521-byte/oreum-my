@@ -14,9 +14,18 @@ export const coast = x =>
   0.55 * Math.sin(x * 0.55) + 0.3 * Math.sin(x * 1.7 + 1) +
   1.3 * Math.exp(-((x + 8) ** 2) / 1.2);          // 용두암 바위 곶
 
-// 코스 위 한 점: 해안선 바로 안쪽
-export const routePoint = (THREE, x) =>
-  new THREE.Vector3(x, 0.68, -coast(x) + 0.9 + Math.min(Math.max(x - 4, 0), 3) * 0.35);
+// 코스가 지나는 줄(z): 해안선 바로 안쪽, 동문시장 지나서는 조금 더 안쪽으로
+export const routeZ = x => -coast(x) + 0.9 + Math.min(Math.max(x - 4, 0), 3) * 0.35;
+
+// 사라봉: 길게 코스 끝쪽의 낮은 언덕 (높이 1.3)
+const HILL = { x: 11, z: 3.0, h: 1.3, s2: 2.2 };
+export const hillH = (x, z) => HILL.h * Math.exp(-((x - HILL.x) ** 2 + (z - HILL.z) ** 2) / HILL.s2);
+
+// 코스 위 한 점 (사라봉에서는 언덕을 따라 올라가요)
+export const routePoint = (THREE, x) => {
+  const z = routeZ(x);
+  return new THREE.Vector3(x, 0.68 + hillH(x, z), z);
+};
 
 export function mulberry32(a) {
   return () => {
@@ -58,12 +67,22 @@ export function buildWorld(THREE, { fogNear = 20, fogFar = 46 } = {}) {
   landGeo.rotateX(-Math.PI / 2);                     // 판의 y → -z, 두께 → 위쪽
   scene.add(new THREE.Mesh(landGeo, new THREE.MeshStandardMaterial({ color: 0x5d8a5f, roughness: 0.95, flatShading: true })));
 
-  // 도시 건물 (동문시장 쪽에 몰리게)
+  // 사라봉 언덕: 땅 위에 볼록하게 올린 판
+  const hillGeo = new THREE.PlaneGeometry(7, 5.8, 42, 36);
+  hillGeo.rotateX(-Math.PI / 2);
+  hillGeo.translate(HILL.x, 0, HILL.z + 0.1);
+  const hp = hillGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) hp.setY(i, 0.6 + hillH(hp.getX(i), hp.getZ(i)) - 0.004);
+  hillGeo.computeVertexNormals();
+  scene.add(new THREE.Mesh(hillGeo, new THREE.MeshStandardMaterial({ color: 0x5d8a5f, roughness: 0.95, flatShading: true })));
+
+  // 도시 건물 (동문시장 쪽에 몰리게) · 코스 줄과 언덕 위에는 짓지 않아요
   const bGeo = new THREE.BoxGeometry(1, 1, 1);
   const bMat = new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: 0.85 });
   for (let i = 0; i < 90; i++) {
     const x = -5 + rand() * 17;
     const z = -coast(x) + 1.7 + rand() * 5.5;
+    if (Math.abs(z - routeZ(x)) < 0.75 || hillH(x, z) > 0.12) { rand(); rand(); rand(); continue; }
     const h = 0.12 + rand() * (x > 3 ? 0.7 : 0.35);
     const b = new THREE.Mesh(bGeo, bMat);
     b.scale.set(0.22 + rand() * 0.3, h, 0.22 + rand() * 0.3);
