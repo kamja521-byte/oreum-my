@@ -449,7 +449,7 @@ def themes_html(free):
     note = (f'<div class="analysis"><b>분석</b><p>자유 답변 {len(free)}개를 비슷한 내용끼리 묶으면 '
             f"'{esc(top_name)}'가 {len(top_texts)}개({pct(len(top_texts), len(free))}%)로 가장 많아요.</p>"
             "<p>낱말로 자동으로 묶었기 때문에, 한 답변에 여러 주제가 섞여 있으면 먼저 맞은 주제 하나에만 들어가요.</p></div>")
-    return f'<section class="card">{"".join(cards)}{note}</section>'
+    return f'<section class="card can-break">{"".join(cards)}{note}</section>'
 
 
 # ── 인사이트 5가지 ─────────────────────────────────────────
@@ -597,7 +597,7 @@ def segments_html(answers, total):
         free = [a[10] for a in m if a[10]]
         quote = ""
         if free:
-            q = sorted(set(free), key=lambda x: -free.count(x))[0]
+            q = sorted(dict.fromkeys(free), key=lambda x: -free.count(x))[0]  # 같으면 먼저 나온 답
             quote = f'<p class="quote">“{esc(q)}”</p>'
         bar.append(f'<div class="sbar s{slot}" style="flex:{n}" tabindex="0" data-tip="{esc(name)}&#10;{n}명 · {p}%" '
                    f'aria-label="{esc(name)}: {n}명, {p}%"></div>')
@@ -805,7 +805,7 @@ TEMPLATE = """<!DOCTYPE html>
   --brand: #1d3557; --accent: #c2552d; --note-bg: #f3f6fa; --hot: #e6f0fc;
   --warn-bg: #fff4e5; --warn-line: #f2a600;
 }}
-@media (prefers-color-scheme: dark) {{
+@media screen and (prefers-color-scheme: dark) {{
   :root:where(:not([data-theme="light"])) .viz-root {{
     color-scheme: dark;
     --bg: #111214; --surface-1: #191919; --line: #2c2f33;
@@ -934,14 +934,42 @@ td:nth-child(n+2), th:nth-child(n+2) {{ text-align: right; font-variant-numeric:
   font-size: 13px; padding: 6px 10px; border-radius: 6px; white-space: pre-line; opacity: 0; transition: opacity .1s; max-width: 280px; z-index: 10; }}
 footer {{ margin-top: 40px; color: var(--text-secondary); font-size: 13px; }}
 a {{ color: var(--series-1); }}
+header {{ display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }}
+.print-btn {{ flex: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  color: #fff; background: var(--series-1); border: 0; border-radius: 8px; padding: 9px 16px; }}
+.print-btn:hover {{ background: var(--series-1-top); }}
+.print-btn:focus-visible {{ outline: 2px solid var(--series-1-top); outline-offset: 2px; }}
+
+/* 인쇄·PDF: A4, 버튼 숨김, 그래프와 카드가 페이지 중간에서 잘리지 않게 */
+@page {{ size: A4 portrait; margin: 14mm 12mm; }}
+@media print {{
+  .viz-root {{ background: #fff; min-height: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+  .wrap {{ max-width: none; padding: 0; zoom: .78; }}
+  .card, .tile {{ padding: 12px 14px; }}
+  .no-print, #tip {{ display: none !important; }}
+  .grid {{ grid-template-columns: 1fr; gap: 10px; }}
+  h2 {{ break-after: avoid; page-break-after: avoid; margin-top: 24px; }}
+  .lead {{ break-after: avoid; page-break-after: avoid; }}
+  .card, .tile, .ins, .seg-card, .theme, .segbar, .seglegend, .warn, .tablewrap, table, tr,
+  .plist li, svg, details {{ break-inside: avoid; page-break-inside: avoid; }}
+  .card.can-break {{ break-inside: auto; page-break-inside: auto; }}  /* 긴 목록은 주제 묶음 사이에서만 나뉨 */
+  .tablewrap {{ overflow: visible; }}
+  table.prio {{ min-width: 0; font-size: 11px; }}
+  table.prio th, table.prio td {{ padding: 5px 6px; }}
+  a {{ color: inherit; text-decoration: none; }}
+  footer {{ margin-top: 10px; break-before: avoid; page-break-before: avoid; }}
+}}
 </style>
 </head>
 <body>
 <div class="viz-root">
 <div class="wrap">
 <header>
-  <h1>런스테이션 제주 설문 리포트</h1>
-  <p>제주 여행 중 운동에 대한 사용자 설문 {nq}문항 · 응답자 {total}명</p>
+  <div>
+    <h1>런스테이션 제주 설문 리포트</h1>
+    <p>제주 여행 중 운동에 대한 사용자 설문 {nq}문항 · 응답자 {total}명</p>
+  </div>
+  <button type="button" class="print-btn no-print" onclick="window.print()">PDF로 저장</button>
 </header>
 {banner}
 
