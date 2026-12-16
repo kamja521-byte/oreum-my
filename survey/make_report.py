@@ -49,7 +49,13 @@ Q = {
     9: ("제주에서 해 보고 싶은 활동 (여러 개)", "many", [
         "러닝", "걷기·하이킹 (올레길, 오름, 한라산)", "자전거 (환상자전거길)",
         "해양 활동 (서핑, 스노클링, 패들보드, 카약)", "회복과 휴식 (요가, 사우나, 마사지)"]),
+    # 응답자 정보 (엑셀에 있을 때만 쓴다)
+    11: ("동행", "one", ["혼자", "연인·배우자와 둘이", "친구와", "가족 (아이와 함께)", "가족 (부모님과 함께)", "단체·회사 동료와"]),
+    12: ("나이대", "one", ["10대", "20대", "30대", "40대", "50대", "60대 이상"]),
+    13: ("제주에서 주로 이동하는 방법", "one", ["렌터카", "버스 등 대중교통", "택시", "자전거·전기자전거", "걸어서"]),
+    14: ("사는 곳", "one", ["제주 밖 국내", "제주", "해외"]),
 }
+PROFILE = (11, 12, 13, 14)
 NUM = "①②③④⑤⑥⑦⑧"
 
 
@@ -114,10 +120,20 @@ def load():
     for r in body:
         r = r + [""] * (len(header) - len(r))
         a = {}
-        for n in range(1, 11):
-            a[n] = r[cols[n]].strip()
+        for n in list(range(1, 11)) + list(PROFILE):
+            a[n] = r[cols[n]].strip() if n in cols else ""
         answers.append(a)
+    PRESENT.update(n for n in PROFILE if n in cols)
     return answers
+
+
+# 엑셀에 있는 응답자 정보 문항 번호 (load가 채운다)
+PRESENT = set()
+
+
+def questions():
+    """리포트에 그릴 문항 번호. 응답자 정보 문항은 엑셀에 있을 때만."""
+    return [n for n in Q if n not in PROFILE or n in PRESENT]
 
 
 def parse_many(cell, options):
@@ -132,7 +148,8 @@ def parse_many(cell, options):
 
 def tally(answers):
     out = {}
-    for n, (title, kind, opts) in Q.items():
+    for n in questions():
+        title, kind, opts = Q[n]
         counts = {o: 0 for o in opts}
         others = []
         for a in answers:
@@ -179,7 +196,8 @@ def groups(answers):
 
 # ── HTML 만들기 ───────────────────────────────────────────
 # 문항마다 그래프 모양: bar(가로 막대), donut(원형), column(세로 막대)
-CHART = {1: "column", 2: "donut", 3: "bar", 4: "bar", 5: "column", 6: "bar", 7: "bar", 8: "donut", 9: "bar"}
+CHART = {1: "column", 2: "donut", 3: "bar", 4: "bar", 5: "column", 6: "bar", 7: "bar", 8: "donut", 9: "bar",
+         11: "bar", 12: "column", 13: "bar", 14: "donut"}
 # 여러 개 고르는 문항과 보기가 많은 문항은 많이 고른 순서로 정렬한다.
 SORTED = {3, 4, 7, 9}
 # 원형 그래프 조각 색 (categorical 1~5번, 순서 고정)
@@ -187,14 +205,14 @@ SLOTS = 5
 
 # 주관식 답변을 묶는 주제와 찾을 낱말 (위에서부터 먼저 맞는 주제에 넣는다)
 THEMES = [
+    ("외국어 안내", ["영어", "외국어", "번역", "english", "language", "translation"]),
+    ("아이·가족", ["아이", "가족", "유모차", "부모", "kid", "child", "family"]),
     ("운동화·장비 대여", ["운동화", "대여", "장비", "사이즈", "빌려", "shoes", "rental", "rent", "gear"]),
     ("샤워·씻을 곳", ["샤워", "씻", "shower", "wash"]),
     ("짐 보관", ["짐", "캐리어", "맡기", "맡길", "보관", "luggage", "bag", "locker", "baggage"]),
     ("함께 달리기·안전", ["같이", "함께", "연결", "무서", "안전", "밤", "together", "group", "safe", "partner"]),
     ("풍경·기록·날씨", ["일출", "일몰", "사진", "카드", "날씨", "바람", "풍경", "sunrise", "sunset", "photo", "weather", "view"]),
     ("코스 추천", ["코스", "초보", "짧은", "걷기", "오름", "길", "course", "route", "trail", "beginner", "path"]),
-    ("아이·가족", ["아이", "가족", "유모차", "부모", "kid", "child", "family"]),
-    ("외국어 안내", ["영어", "외국어", "번역", "english", "language", "translation"]),
 ]
 
 
@@ -371,7 +389,22 @@ def analyze(t, answers, total):
     no_run = sum(1 for a in answers if o[9][0] not in parse_many(a[9], o[9])[0])
     A[9] = [f"해 보고 싶은 활동 1위는 '{esc(t9[0][0])}'({pct(t9[0][1], total)}%), 2위는 '{esc(t9[1][0])}'({pct(t9[1][1], total)}%)예요.",
             f"러닝을 고른 사람은 {P(run)}이고, 러닝 없이 다른 활동만 고른 사람도 {P(no_run)}라 걷기·바다 활동도 함께 다룰 만해요."]
+    for n in PROFILE:
+        if n in t:
+            r = top(n, 2)
+            line = f"가장 많은 답은 '{esc(r[0][0])}'({pct(r[0][1], total)}%)"
+            if len(r) > 1 and r[1][1]:
+                line += f", 다음은 '{esc(r[1][0])}'({pct(r[1][1], total)}%)"
+            A[n] = [line + "예요.", PROFILE_NOTE[n]]
     return A
+
+
+PROFILE_NOTE = {
+    11: "동행에 따라 불편과 원하는 기능이 달라서, 아래 '대표 그룹'에서 나눠 봤어요.",
+    12: "나이대는 코스 난이도와 거리를 정할 때 함께 봐야 해요.",
+    13: "렌터카가 아닌 사람은 짐을 들고 다녀야 해서 짐 보관이 더 절실해요.",
+    14: "해외에서 온 사람이 있다면 외국어 안내가 필요해요.",
+}
 
 
 def themes(free):
@@ -514,6 +547,86 @@ def insights_html(items):
     return f'<ol class="insights">{li}</ol>'
 
 
+# ── 대표 그룹 (동행·사는 곳으로 묶기) ───────────────────────
+SEGMENTS = [
+    ("해외에서 온 여행자", "사는 곳이 '해외'", lambda a: a[14] == "해외"),
+    ("아이·부모님과 온 가족", "동행이 '가족'", lambda a: a[11].startswith("가족")),
+    ("혼자 온 여행자", "동행이 '혼자'", lambda a: a[11] == "혼자"),
+    ("둘이·여럿이 온 커플·친구", "그 밖의 동행 (연인·배우자, 친구, 단체)", lambda a: True),
+]
+
+
+def segments(answers):
+    out = []
+    left = list(answers)
+    for name, rule, fn in SEGMENTS:
+        members = [a for a in left if fn(a)]
+        left = [a for a in left if not fn(a)]
+        if members:
+            out.append((name, rule, members))
+    return out
+
+
+def mode(members, n, k=1):
+    counts = {}
+    for a in members:
+        if Q[n][1] == "many":
+            for o in parse_many(a[n], Q[n][2])[0]:
+                counts[o] = counts.get(o, 0) + 1
+        elif a[n]:
+            counts[a[n]] = counts.get(a[n], 0) + 1
+    return sorted(counts.items(), key=lambda kv: -kv[1])[:k]
+
+
+def segments_html(answers, total):
+    segs = segments(answers)
+    if not segs:
+        return ""
+    bar, cards = [], []
+    for i, (name, rule, m) in enumerate(segs):
+        slot = min(i, SLOTS - 1) + 1
+        n = len(m)
+        p = pct(n, total)
+
+        def f(n_q, k=1):
+            return " · ".join(f"{esc(x)} {pct(v, n)}%" for x, v in mode(m, n_q, k))
+
+        mean5 = sum(int(a[5].split(".")[0]) for a in m if a[5][:1].isdigit()) / n
+        pain = mode(m, 4)[0]
+        want = mode(m, 7)[0]
+        free = [a[10] for a in m if a[10]]
+        quote = ""
+        if free:
+            q = sorted(set(free), key=lambda x: -free.count(x))[0]
+            quote = f'<p class="quote">“{esc(q)}”</p>'
+        bar.append(f'<div class="sbar s{slot}" style="flex:{n}" tabindex="0" data-tip="{esc(name)}&#10;{n}명 · {p}%" '
+                   f'aria-label="{esc(name)}: {n}명, {p}%"></div>')
+        cards.append(
+            f'<section class="card seg-card"><div class="sh"><span class="sw s{slot}"></span><h3>{esc(name)}</h3>'
+            f'<span class="sp">{p}%<small>{n}명</small></span></div>'
+            f'<p class="sub">묶은 기준: {esc(rule)}</p>'
+            f'<dl>'
+            f'<dt>동행</dt><dd>{f(11, 2)}</dd>'
+            f'<dt>나이대</dt><dd>{f(12, 2)}</dd>'
+            f'<dt>이동 수단</dt><dd>{f(13, 2)}</dd>'
+            f'<dt>가장 큰 불편</dt><dd><b>{esc(pain[0])}</b> {pct(pain[1], n)}%</dd>'
+            f'<dt>가장 원하는 기능</dt><dd><b>{esc(want[0])}</b> {pct(want[1], n)}%</dd>'
+            f'<dt>이용 의향</dt><dd>평균 {mean5:.1f}점</dd>'
+            f'</dl>{quote}</section>'
+        )
+    legend = "".join(
+        f'<li><span class="sw s{min(i, SLOTS - 1) + 1}"></span>{esc(name)} <b>{pct(len(m), total)}%</b></li>'
+        for i, (name, _, m) in enumerate(segs)
+    )
+    return (
+        '<h2>대표 그룹 4개</h2>'
+        '<p class="lead">응답자를 동행과 사는 곳으로 묶었어요. 해외 → 가족 → 혼자 → 그 밖의 순서로, 먼저 맞는 그룹 하나에만 들어가요. '
+        '비율은 전체 응답자 기준, 그룹 안의 %는 그 그룹 인원 기준이에요.</p>'
+        f'<div class="segbar">{"".join(bar)}</div><ul class="seglegend">{legend}</ul>'
+        f'<div class="grid">{"".join(cards)}</div>'
+    )
+
+
 def build(answers):
     total = len(answers)
     t = tally(answers)
@@ -541,7 +654,8 @@ def build(answers):
         (f"{pct(share, total)}%", "러닝 카드 공유 의향"),
     ]
     tiles_html = "".join(f'<div class="tile"><div class="big">{a}</div><div class="cap">{b}</div></div>' for a, b in tiles)
-    charts = "".join(chart_card(n, t[n], total, A[n]) for n in Q)
+    charts = "".join(chart_card(n, t[n], total, A[n]) for n in questions())
+    seg = segments_html(answers, total) if set(PROFILE) <= PRESENT else ""
     ins = insights_html(insights(t, answers, total, free))
 
     banner = (
@@ -553,7 +667,7 @@ def build(answers):
     return TEMPLATE.format(
         title_tag="[실습·가상 응답] " if SIMULATED else "",
         banner=banner, total=total, tiles=tiles_html, grows=grows, charts=charts,
-        themes=themes_html(free), nfree=len(free), source=esc(XLSX.name), insights=ins,
+        themes=themes_html(free), nfree=len(free), source=esc(XLSX.name), insights=ins, segments=seg, nq=len(questions()) + 1,
     )
 
 
@@ -635,6 +749,19 @@ h2 {{ font-size: 19px; margin: 36px 0 12px; }}
 .bar:hover, .cbar:hover {{ outline: 2px solid var(--text-primary); outline-offset: 2px; }}
 .seg:hover {{ stroke-width: 30; }}
 /* 분석 */
+.segbar {{ display: flex; gap: 2px; height: 18px; margin-bottom: 8px; }}
+.sbar {{ min-width: 4px; }}
+.sbar:first-child {{ border-radius: 4px 0 0 4px; }} .sbar:last-child {{ border-radius: 0 4px 4px 0; }}
+.seglegend {{ list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 14px; padding: 0; font-size: 13px; }}
+.seglegend li {{ display: flex; align-items: center; gap: 6px; }}
+.seg-card .sh {{ display: flex; align-items: center; gap: 8px; }}
+.seg-card .sh h3 {{ flex: 1; }}
+.sp {{ font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }}
+.sp small {{ font-size: 12px; font-weight: 400; color: var(--text-secondary); margin-left: 4px; }}
+.seg-card dl {{ display: grid; grid-template-columns: 116px 1fr; gap: 6px 10px; margin: 0; font-size: 14px; }}
+.seg-card dt {{ color: var(--text-secondary); }}
+.seg-card dd {{ margin: 0; }}
+.quote {{ margin: 12px 0 0; padding: 8px 12px; background: var(--note-bg); border-radius: 8px; font-size: 14px; color: var(--text-secondary); }}
 .lead {{ margin: -4px 0 12px; color: var(--text-secondary); font-size: 14px; }}
 .insights {{ list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }}
 .ins {{ display: flex; gap: 14px; background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }}
@@ -676,7 +803,7 @@ a {{ color: var(--series-1); }}
 <div class="wrap">
 <header>
   <h1>런스테이션 제주 설문 리포트</h1>
-  <p>제주 여행 중 운동에 대한 사용자 설문 10문항 · 응답자 {total}명</p>
+  <p>제주 여행 중 운동에 대한 사용자 설문 {nq}문항 · 응답자 {total}명</p>
 </header>
 {banner}
 
@@ -686,6 +813,8 @@ a {{ color: var(--series-1); }}
 <h2>인사이트 5가지</h2>
 <p class="lead">아래 숫자를 바탕으로 뽑은 핵심 발견이에요. 숫자가 바뀌면 문장도 함께 바뀌어요.</p>
 {insights}
+
+{segments}
 
 <h2>문항별 결과</h2>
 <div class="grid">{charts}</div>
