@@ -631,6 +631,110 @@ def segments_html(answers, total):
     )
 
 
+# ── 응답자 유형별 비교 그래프 ─────────────────────────────
+SHORT = {"해외에서 온 여행자": "해외", "아이·부모님과 온 가족": "가족", "혼자 온 여행자": "혼자", "둘이·여럿이 온 커플·친구": "커플·친구"}
+
+
+def _picked(a, n):
+    if Q[n][1] == "many":
+        return set(parse_many(a[n], Q[n][2])[0])
+    return {a[n]}
+
+
+def josa(word, with_final, without_final):
+    """마지막 글자에 받침이 있으면 with_final, 없으면 without_final."""
+    w = re.sub(r"\s*\([^)]*\)\s*$", "", word).rstrip(" '")  # 끝의 (…)는 빼고 본다
+    last = w[-1] if w else ""
+    if "가" <= last <= "힣":
+        return with_final if (ord(last) - 0xAC00) % 28 else without_final
+    return with_final
+
+
+def compare_chart(title, sub, rows, segs, note_fn=None, show_tops=True):
+    """rows: [(보기 이름, 응답이 이 보기에 해당하는지 fn)]. 그룹마다 비율을 묶음 막대로."""
+    data = []
+    for label, fn in rows:
+        vals = [(sum(1 for a in m if fn(a)), len(m)) for _, _, m in segs]
+        data.append((label, vals))
+    allv = [sum(c for c, _ in v) for _, v in data]
+    order = sorted(range(len(data)), key=lambda i: -allv[i])
+    data = [data[i] for i in order]
+
+    body = []
+    for label, vals in data:
+        bars = []
+        for j, ((c, n), (gname, _, _)) in enumerate(zip(vals, segs)):
+            p = pct(c, n)
+            slot = min(j, SLOTS - 1) + 1
+            bars.append(
+                f'<div class="gtrack"><div class="gbar s{slot}" style="width:{p}%" tabindex="0" '
+                f'data-tip="{esc(gname)} · {esc(label)}&#10;{n}명 중 {c}명 · {p}%" '
+                f'aria-label="{esc(gname)}, {esc(label)}: {n}명 중 {c}명, {p}%"></div><span class="gval">{p}%</span></div>')
+        body.append(f'<div class="grow"><div class="lab">{esc(label)}</div><div class="gbars">{"".join(bars)}</div></div>')
+
+    # 분석: 그룹 사이 차이가 가장 큰 보기, 모든 그룹에서 높은 보기
+    def gp(vals):
+        return [pct(c, n) for c, n in vals]
+    gap_label, gap_vals = max(data, key=lambda d: max(gp(d[1])) - min(gp(d[1])))
+    ps = gp(gap_vals)
+    hi, lo = ps.index(max(ps)), ps.index(min(ps))
+    sh = [SHORT.get(g, g) for g, _, _ in segs]
+    lines = [f"유형 사이 차이가 가장 큰 것은 '{esc(gap_label)}'{josa(gap_label, '이에요', '예요')}. "
+             f"{sh[hi]} <b>{ps[hi]}%</b>, {sh[lo]} <b>{ps[lo]}%</b>로 {ps[hi] - ps[lo]}%p 차이 나요."]
+    common_label, common_vals = max(data, key=lambda d: min(gp(d[1])))
+    cmin = min(gp(common_vals))
+    if cmin >= 30:
+        lines.append(f"'{esc(common_label)}'{josa(common_label, '은', '는')} 모든 유형에서 {cmin}% 이상으로 고르게 높아요.")
+    tops = [max(data, key=lambda d, j=j: gp(d[1])[j])[0] for j in range(len(segs))]
+    if show_tops and len(set(tops)) > 1:
+        lines.append("유형별 1위: " + " · ".join(f"{sh[j]} '{esc(tops[j])}'" for j in range(len(segs))) + ".")
+    if note_fn:
+        lines.append(note_fn(data))
+    text = "".join(f"<p>{x}</p>" for x in lines[:3])
+
+    head = "".join(f"<th>{esc(SHORT.get(g, g))} ({len(m)}명)</th>" for g, _, m in segs)
+    trs = "".join(f"<tr><td>{esc(lb)}</td>" + "".join(f"<td>{c}명 · {pct(c, n)}%</td>" for c, n in v) + "</tr>" for lb, v in data)
+    table = (f'<details><summary>표로 보기</summary><table><thead><tr><th>보기</th>{head}</tr></thead>'
+             f'<tbody>{trs}</tbody></table></details>')
+    return (f'<section class="card"><h3>{esc(title)}</h3><p class="sub">{esc(sub)}</p>'
+            f'<div class="gchart">{"".join(body)}</div><div class="analysis"><b>분석</b>{text}</div>{table}</section>')
+
+
+def compare_html(answers):
+    segs = segments(answers)
+    if len(segs) < 2:
+        return ""
+    o = {n: Q[n][2] for n in Q}
+    legend = "".join(f'<li><span class="sw s{min(i, SLOTS - 1) + 1}"></span>{esc(name)} <b>{len(m)}명</b></li>'
+                     for i, (name, _, m) in enumerate(segs))
+
+    def opt_rows(n, labels=None):
+        return [(labels[i] if labels else x, (lambda a, x=x: x in _picked(a, n))) for i, x in enumerate(o[n])]
+
+    key = [
+        ("이용 의향 4~5점", lambda a: a[5][:1] in ("4", "5")),
+        ("1회에 1만 원 이상 낼 수 있다", lambda a: a[6] in o[6][1:4]),
+        ("러닝 카드를 공유할 것 같다 (①·②)", lambda a: a[8] in o[8][0:2]),
+        ("제주에서 운동하고 싶었지만 못 했다", lambda a: a[2] == o[2][1]),
+    ]
+    short7 = ["바람을 등지는 코스", "날씨 따라 바꾸기", "체력 맞춤 거리·난이도", "맛집·카페까지 잇는 일정", "짐을 도착지로 옮기기", "일출·일몰·계절 풍경 코스"]
+    short3 = ["운동복·운동화 챙기기 번거로움", "운동 후 씻을 곳 없음", "짐 맡길 곳 없음", "어디서 달릴지 모름", "날씨·바람 걱정", "혼자 하기 불안", "일정이 빠듯함"]
+    short9 = ["러닝", "걷기·하이킹", "자전거", "해양 활동", "회복과 휴식"]
+    charts = [
+        compare_chart("서비스 반응", "유형 안에서 해당하는 사람의 비율", key, segs, show_tops=False),
+        compare_chart("운동을 망설이게 하는 이유 (3번, 여러 개)", "유형 안에서 고른 사람의 비율", opt_rows(3, short3), segs),
+        compare_chart("가장 끌리는 AI 기능 (7번, 최대 2개)", "유형 안에서 고른 사람의 비율", opt_rows(7, short7), segs),
+        compare_chart("해 보고 싶은 활동 (9번, 여러 개)", "유형 안에서 고른 사람의 비율", opt_rows(9, short9), segs),
+    ]
+    return (
+        '<h2>응답자 유형별 비교</h2>'
+        '<p class="lead">위 대표 그룹 4개를 같은 질문에서 나란히 놓았어요. 막대 길이는 그 유형 안에서의 비율(0~100%)이고, '
+        '보기는 전체에서 많이 고른 순서예요. 유형마다 인원이 7~19명으로 적어서, 한두 명만 달라도 비율이 크게 움직여요.</p>'
+        f'<ul class="seglegend">{legend}</ul>'
+        f'<div class="grid">{"".join(charts)}</div>'
+    )
+
+
 # ── 그룹별 앱 기능 우선순위 ────────────────────────────────
 def theme_of(text):
     low = text.lower()
@@ -777,7 +881,8 @@ def build(answers):
     ]
     tiles_html = "".join(f'<div class="tile"><div class="big">{a}</div><div class="cap">{b}</div></div>' for a, b in tiles)
     charts = "".join(chart_card(n, t[n], total, A[n]) for n in questions())
-    seg = segments_html(answers, total) + priorities_html(answers, total) if set(PROFILE) <= PRESENT else ""
+    seg = (segments_html(answers, total) + compare_html(answers) + priorities_html(answers, total)
+           if set(PROFILE) <= PRESENT else "")
     ins = insights_html(insights(t, answers, total, free))
 
     banner = (
@@ -841,6 +946,13 @@ h2 {{ font-size: 19px; margin: 36px 0 12px; }}
 .sub {{ margin: 2px 0 14px; color: var(--text-secondary); font-size: 13px; }}
 /* 가로 막대 */
 .row {{ margin-bottom: 10px; }}
+.gchart {{ margin-top: 10px; }}
+.grow {{ margin-bottom: 12px; }}
+.grow .lab {{ font-size: 13px; margin-bottom: 3px; }}
+.gbars {{ display: grid; gap: 2px; }}
+.gtrack {{ display: flex; align-items: center; gap: 6px; height: 8px; }}
+.gbar {{ height: 8px; min-width: 2px; border-radius: 0 4px 4px 0; }}
+.gval {{ font-size: 11px; line-height: 1; color: var(--text-secondary); font-variant-numeric: tabular-nums; }}
 .lab {{ font-size: 13px; margin-bottom: 3px; }}
 .track {{ display: flex; align-items: center; gap: 8px; }}
 .bar {{ height: 16px; min-width: 2px; background: var(--series-1); border-radius: 0 4px 4px 0; }}
