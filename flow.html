@@ -50,6 +50,10 @@
   .plan-head { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); }
   .plan-head .badge { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; border-radius: 6px; padding: 2px 9px; margin-bottom: 6px; }
   .plan-a .badge { background: var(--route); }
+  .plan-a { border: 3px solid var(--route); box-shadow: 0 6px 20px rgba(194,85,45,.12); }
+  .plan-b { opacity: .78; }
+  .chosen { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 800; color: var(--route); background: #fdf1ea; border: 1.5px solid var(--route); border-radius: 6px; padding: 1px 8px; }
+  .aside { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; }
   .plan-b .badge { background: var(--sea); }
   .plan-head h2 { margin: 0 0 4px; font-size: 21px; letter-spacing: -0.01em; }
   .plan-head p { margin: 0; font-size: 13.5px; color: var(--muted); }
@@ -159,8 +163,8 @@
 
 <header>
   <p class="eyebrow">런스테이션 제주 · '꼭 필요' 기능 4개 + '있으면 좋음' 3개 (점선)</p>
-  <h1>메뉴 구조도 추천 두 가지</h1>
-  <p class="desc">같은 기능을 서로 다른 방식으로 묶은 두 가지 메뉴 구성이에요. 둘 다 핵심 페르소나 <b>린위팅(해외에서 온 여행자)</b>이 "오늘 저녁 어디서 달리고, 씻고, 뭘 먹지?"를 푸는 데 맞췄어요.</p>
+  <h1>메뉴 구조도: A 러닝 노선도로 정했어요</h1>
+  <p class="desc"><b>결정(2026-12-16): 추천 A 러닝 노선도</b>로 메뉴를 만들어요. B 대화 마인드맵은 비교를 위해 옆에 남겨 두었어요. 같은 기능을 서로 다른 방식으로 묶은 두 가지 메뉴 구성이에요. 둘 다 핵심 페르소나 <b>린위팅(해외에서 온 여행자)</b>이 "오늘 저녁 어디서 달리고, 씻고, 뭘 먹지?"를 푸는 데 맞췄어요.</p>
 </header>
 
 <ul class="legend">
@@ -174,7 +178,7 @@
   <!-- ───────── 추천 A ───────── -->
   <article class="plan plan-a">
     <div class="plan-head">
-      <span class="badge">추천 A · 러닝 노선도</span>
+      <span class="badge">추천 A · 러닝 노선도</span><span class="chosen">✔ 선택</span>
       <h2>달리는 순서대로 메뉴 4개</h2>
       <p>메뉴를 코스 → 스테이션 → 다음 일정, 하루 동선 순서대로 한 줄에 놓았어요.</p>
       <div class="tabs">하단 탭 <span class="t">홈</span><span class="t">코스</span><span class="t">스테이션</span><span class="t">다음 일정</span></div>
@@ -256,7 +260,7 @@
   <!-- ───────── 추천 B ───────── -->
   <article class="plan plan-b">
     <div class="plan-head">
-      <span class="badge">추천 B · 대화 마인드맵</span>
+      <span class="badge">추천 B · 대화 마인드맵</span><span class="aside">참고 · 선택하지 않음</span>
       <h2>AI 대화 하나에서 모두 뻗어 나가기</h2>
       <p>첫 화면이 곧 AI Agent 대화예요. 한 줄로 말하면 코스·스테이션·일정이 대화 안에 카드로 나와요.</p>
       <div class="tabs">하단 탭 <span class="t">대화</span><span class="t">내 여행</span></div>
@@ -416,7 +420,7 @@
       </tr>
     </tbody>
   </table>
-  <p class="pick"><b>제안:</b> 첫 데모는 <b>A</b>로 만들고, A의 홈에 있는 '한 줄 입력창'을 B의 대화처럼 키워 가면 둘의 장점을 함께 가져갈 수 있어요. 대화가 잘 되는지 확인되면 B로 옮겨요.</p>
+  <p class="pick"><b>결정: A 러닝 노선도.</b> 첫 데모를 안전하게 보여 줄 수 있고, 하루 동선과 메뉴 순서가 같아 린위팅이 길을 잃지 않아요. B의 장점은 A 홈의 '한 줄 입력창'으로 가져가고, AI 대화가 잘 되는지 확인되면 입력창을 키우는 것을 다시 검토해요.</p>
 </section>
 
 <footer>
