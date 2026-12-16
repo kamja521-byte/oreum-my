@@ -59,7 +59,15 @@ def read_xlsx(path):
             for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
                 shared.append("".join(t.text or "" for t in si.iter(f"{{{ns['m']}}}t")))
         sheets = sorted(n for n in z.namelist() if re.match(r"xl/worksheets/sheet\d+\.xml$", n))
-        root = ET.fromstring(z.read(sheets[0]))
+        # 구글 시트에는 빈 "시트1"이 함께 있을 수 있어, 문항 제목('1. ...')이 있는 시트를 고른다.
+        for name in sheets:
+            rows = sheet_rows(ET.fromstring(z.read(name)), shared, ns)
+            if rows and any(re.match(r"\s*1\.", h) for h in rows[0]):
+                return rows
+    return sheet_rows(ET.fromstring(z.read(sheets[0])), shared, ns) if sheets else []
+
+
+def sheet_rows(root, shared, ns):
     rows = []
     for row in root.iter(f"{{{ns['m']}}}row"):
         cells = {}
@@ -240,9 +248,15 @@ def build(answers):
     r7 = ranked(7)
     r9 = ranked(9, 3)
 
+    if r3[0][1] == r3[1][1]:
+        top3 = (f"운동을 망설이는 이유는 <b>{esc(r3[0][0])}</b>, <b>{esc(r3[1][0])}</b> 두 가지가 "
+                f"{pct(r3[0][1], total)}%로 공동 1위예요.")
+    else:
+        top3 = (f"운동을 망설이는 이유 1위는 <b>{esc(r3[0][0])}</b>({pct(r3[0][1], total)}%), "
+                f"2위는 <b>{esc(r3[1][0])}</b>({pct(r3[1][1], total)}%)예요.")
     insights = [
-        ("문제", f"운동을 망설이는 이유 1위는 <b>{esc(r3[0][0])}</b>({pct(r3[0][1], total)}%), 2위는 <b>{esc(r3[1][0])}</b>({pct(r3[1][1], total)}%)예요. "
-                 f"준비물·샤워·짐 보관(①②③) 중 하나라도 고른 사람은 <b>{pct(gear, total)}%</b>이고, 가장 큰 걸림돌로는 <b>{esc(r4[0][0])}</b>를 가장 많이 꼽았어요."),
+        ("문제", top3 + f" 준비물·샤워·짐 보관(①②③) 중 하나라도 고른 사람은 <b>{pct(gear, total)}%</b>예요. "
+                 f"가장 큰 걸림돌 하나만 고르게 하면 <b>{esc(r4[0][0])}</b>({pct(r4[0][1], total)}%)가 가장 많아요."),
         ("해결책", f"이용 의향 평균은 <b>{mean5:.1f}점</b>이고, 4~5점을 준 사람이 <b>{pct(like, total)}%</b>예요. "
                    f"돈을 내고 쓰겠다는 사람은 <b>{pct(pay, total)}%</b>, 1만 원 이상 낼 수 있다는 사람은 <b>{pct(pay10k, total)}%</b>예요."),
         ("AI 기능", f"가장 끌리는 AI 기능은 <b>{esc(r7[0][0])}</b>({pct(r7[0][1], total)}%), 다음은 <b>{esc(r7[1][0])}</b>({pct(r7[1][1], total)}%)예요."),
