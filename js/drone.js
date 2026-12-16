@@ -38,6 +38,10 @@ function setup() {
 
   play.addEventListener('click', async () => {
     play.disabled = true;
+    // 지도 위쪽(안내·멈춤 버튼)이 머리글에 가려 있으면 보이는 곳까지 내려요
+    const top = box.getBoundingClientRect().top;
+    const header = document.querySelector('.site-header')?.offsetHeight || 0;
+    if (top < header + 8) box.scrollIntoView({ block: 'start', behavior: reduce.matches ? 'auto' : 'smooth' });
     play.querySelector('b').textContent = '불러오는 중…';
     try {
       app ??= await build();
@@ -201,8 +205,10 @@ function setup() {
         // 코스 전체가 보이는 높은 자리
         const x0 = route.pts[0].x, x1 = route.pts[route.pts.length - 1].x, cx = (x0 + x1) / 2;
         const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-        const d = Math.max(6, ((x1 - x0) / 2 + 2) / Math.tan(hfov / 2));
-        const over = [new THREE.Vector3(cx, d * 0.62, d * 0.7 + 1), new THREE.Vector3(cx, 0.6, -0.6)];
+        // 양 끝 기둥(머리까지)이 잘리지 않게 좌우로 넉넉히 여유를 둬요
+        const d = Math.max(6, ((x1 - x0) / 2 + 3.5) / Math.tan(hfov / 2) * 1.08);
+        // 아래쪽 버튼에 가리지 않게 코스가 화면 위쪽에 오도록 조금 앞쪽을 봐요
+        const over = [new THREE.Vector3(cx, d * 0.62, d * 0.7 + 1), new THREE.Vector3(cx, 0.6, 0.4 + d * 0.06)];
         const start = [new THREE.Vector3(x0 - 1, 0.9, 2.2), routePoint(THREE, x0).add(new THREE.Vector3(0, 1, 0))];
 
         let pos, look;
