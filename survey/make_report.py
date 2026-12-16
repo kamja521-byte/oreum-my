@@ -419,6 +419,101 @@ def themes_html(free):
     return f'<section class="card">{"".join(cards)}{note}</section>'
 
 
+# ── 인사이트 5가지 ─────────────────────────────────────────
+def insights(t, answers, total, free):
+    """(제목, 근거 숫자, 앱 반영) 5개. 숫자에 따라 문장이 바뀐다."""
+    def c(n, k):
+        return t[n]["counts"].get(k, 0)
+
+    def P(x, base=None):
+        return f"<b>{pct(x, base or total)}%</b>"
+
+    def rank(n):
+        items = [(a, b) for a, b in t[n]["counts"].items() if a != "기타"]
+        return sorted(items, key=lambda kv: -kv[1])
+
+    o = {n: Q[n][2] for n in Q}
+    out = []
+
+    # 1. 문제와 가격: 짐·샤워·준비물
+    gear = sum(1 for a in answers if set(parse_many(a[3], o[3])[0]) & set(o[3][0:3]))
+    q4g = sum(c(4, k) for k in o[4][0:3])
+    pay = total - c(6, o[6][4])
+    over10k = c(6, o[6][1]) + c(6, o[6][2]) + c(6, o[6][3])
+    price = rank(6)[0][0] if rank(6)[0][0] != o[6][4] else rank(6)[1][0]
+    out.append((
+        "여행 중 운동의 가장 큰 벽은 '짐·샤워·준비물'이고, 이걸 풀면 돈을 낼 의향도 있어요"
+        if pct(gear, total) >= 60 else "짐·샤워·준비물은 여러 걸림돌 중 하나일 뿐이에요",
+        f"①②③(준비물·샤워·짐) 중 하나라도 고른 사람 {P(gear)} · 가장 큰 걸림돌로 꼽은 사람 {P(q4g)} · "
+        f"돈 내고 쓰겠다 {P(pay)} (1만 원 이상 {P(over10k)})",
+        f"런 패스를 '짐 보관 + 샤워 + 음료' 묶음 하나로 팔고, 값은 가장 많이 고른 '{esc(price)}' 구간에 맞춰요.",
+    ))
+
+    # 2. 길과 안전
+    where, alone = c(3, o[3][3]), c(3, o[3][5])
+    fit = c(7, o[7][2])
+    th = dict((k, len(v)) for k, v in themes(free)) if free else {}
+    safe = th.get("함께 달리기·안전", 0)
+    tops = themes(free)[0][0] if free else ""
+    out.append((
+        "'어디서, 누구와 달릴지' 모르는 막막함도 짐 문제만큼 커요"
+        if where >= rank(3)[0][1] * 0.8 else "길 정보와 안전에 대한 걱정도 함께 풀어야 해요",
+        f"'어디서 달릴지 모름' {P(where)} · '혼자 불안' {P(alone)} · AI 기능 중 '체력 맞춤' {P(fit)} · "
+        f"자유 답변 '함께 달리기·안전' {safe}개" + (" (주제 1위)" if tops == "함께 달리기·안전" else ""),
+        "코스 화면에 난이도와 '밤에도 밝은 길' 표시를 넣고, 같은 시간에 출발하는 사람과 함께 달리기 버튼을 둬요.",
+    ))
+
+    # 3. AI 기능 우선순위
+    r7 = [k for k, _ in rank(7)]
+    wind, wrank = c(7, o[7][0]), r7.index(o[7][0]) + 1
+    top1 = rank(7)[0]
+    if wrank == 1:
+        title3 = "서비스의 차별점인 바람 코스가 가장 끌리는 AI 기능이에요"
+        act3 = "일정 만들기 결과 맨 위에 '오늘의 바람 코스'를 보여 주고, 체력 맞춤은 그 아래 선택지로 둬요."
+    elif wrank <= 2:
+        title3 = "바람 코스는 통하지만, 혼자보다 '체력 맞춤'과 함께일 때 힘이 세요"
+        act3 = f"일정 만들기 첫 질문으로 '{esc(top1[0])}'에 필요한 정보를 받고, 그 안에서 바람을 등지는 코스를 골라 줘요."
+    else:
+        title3 = "바람 코스만으로는 차별점이 약해요"
+        act3 = f"홈의 첫 버튼을 '{esc(top1[0])}'로 바꾸고, 바람 코스는 그 결과에 덧붙이는 정보로 보여 줘요."
+    out.append((
+        title3,
+        f"1위 '{esc(top1[0])}' {P(top1[1])} · 바람 코스 {P(wind)} ({wrank}위) · 날씨 따라 일정 바꾸기 {P(c(7, o[7][1]))}",
+        act3,
+    ))
+
+    # 4. 공유
+    share = c(8, o[8][0]) + c(8, o[8][1])
+    must, none_ = c(8, o[8][0]), c(8, o[8][3])
+    out.append((
+        "러닝 카드는 '마음에 들면' 공유하겠다는 사람이 대부분이라, 카드가 예뻐야 퍼져요"
+        if pct(must, total) < 25 else "러닝 카드를 꼭 공유하겠다는 사람이 많아 확산 가능성이 커요",
+        f"공유할 것 같다(①·②) {P(share)} · '꼭 공유' {P(must)} · 저장만 {P(c(8, o[8][2]))} · 관심 없음 {P(none_)}",
+        "러닝 카드에 그날의 바람 방향·일출 시각·풍경 사진을 넣고, 저장만 해도 '공유하기'가 한 번에 되게 해요.",
+    ))
+
+    # 5. 활동 넓히기
+    run, hike, sea = c(9, o[9][0]), c(9, o[9][1]), c(9, o[9][3])
+    no_run = sum(1 for a in answers if o[9][0] not in parse_many(a[9], o[9])[0])
+    out.append((
+        "러닝보다 걷기·오름을 하고 싶은 사람이 더 많아요" if hike > run
+        else "러닝 다음으로 걷기·오름과 바다 활동 수요가 커요",
+        f"걷기·하이킹 {P(hike)} · 러닝 {P(run)} · 해양 활동 {P(sea)} · 러닝 없이 다른 활동만 고른 사람 {P(no_run)}",
+        "코스 화면에 '달리기 / 걷기·오름' 선택을 넣고, 서핑숍을 샤워·짐 보관 스테이션으로 함께 보여 줘요.",
+    ))
+    return out
+
+
+def insights_html(items):
+    li = "".join(
+        f'<li class="ins"><div class="in">{i}</div><div><p class="it">{title}</p>'
+        f'<p class="ie"><span class="k">근거</span><span>{ev}</span></p>'
+        f'<p class="ia"><span class="k">앱 반영</span><span>{act}</span></p></div></li>'
+        for i, (title, ev, act) in enumerate(items, 1)
+    )
+    return f'<ol class="insights">{li}</ol>'
+
+
 def build(answers):
     total = len(answers)
     t = tally(answers)
@@ -447,6 +542,7 @@ def build(answers):
     ]
     tiles_html = "".join(f'<div class="tile"><div class="big">{a}</div><div class="cap">{b}</div></div>' for a, b in tiles)
     charts = "".join(chart_card(n, t[n], total, A[n]) for n in Q)
+    ins = insights_html(insights(t, answers, total, free))
 
     banner = (
         '<div class="warn" role="note"><b>가상 응답이에요.</b> 아래 숫자는 실제 사람이 아니라 '
@@ -457,7 +553,7 @@ def build(answers):
     return TEMPLATE.format(
         title_tag="[실습·가상 응답] " if SIMULATED else "",
         banner=banner, total=total, tiles=tiles_html, grows=grows, charts=charts,
-        themes=themes_html(free), nfree=len(free), source=esc(XLSX.name),
+        themes=themes_html(free), nfree=len(free), source=esc(XLSX.name), insights=ins,
     )
 
 
@@ -539,6 +635,18 @@ h2 {{ font-size: 19px; margin: 36px 0 12px; }}
 .bar:hover, .cbar:hover {{ outline: 2px solid var(--text-primary); outline-offset: 2px; }}
 .seg:hover {{ stroke-width: 30; }}
 /* 분석 */
+.lead {{ margin: -4px 0 12px; color: var(--text-secondary); font-size: 14px; }}
+.insights {{ list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }}
+.ins {{ display: flex; gap: 14px; background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }}
+.in {{ flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: var(--surface-1);
+  display: grid; place-items: center; font-weight: 700; font-size: 14px; }}
+.ins p {{ margin: 0; }}
+.it {{ font-weight: 700; font-size: 16px; margin-bottom: 6px !important; }}
+.ie, .ia {{ font-size: 14px; display: flex; gap: 8px; align-items: baseline; margin-top: 3px !important; }}
+.ie {{ color: var(--text-secondary); }}
+.k {{ flex: none; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 0 7px; border: 1px solid currentColor; }}
+.ie .k {{ color: var(--text-secondary); }}
+.ia .k {{ color: var(--accent); }}
 .analysis {{ margin-top: 14px; padding: 10px 12px; background: var(--note-bg); border-radius: 8px; font-size: 14px; }}
 .analysis > b {{ display: block; font-size: 12px; color: var(--accent); margin-bottom: 2px; }}
 .analysis p {{ margin: 2px 0; }}
@@ -574,6 +682,10 @@ a {{ color: var(--series-1); }}
 
 <h2>한눈에 보기</h2>
 <div class="tiles">{tiles}</div>
+
+<h2>인사이트 5가지</h2>
+<p class="lead">아래 숫자를 바탕으로 뽑은 핵심 발견이에요. 숫자가 바뀌면 문장도 함께 바뀌어요.</p>
+{insights}
 
 <h2>문항별 결과</h2>
 <div class="grid">{charts}</div>
