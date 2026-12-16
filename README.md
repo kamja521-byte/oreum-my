@@ -29,6 +29,7 @@
 | 사용자 설문지 (10문항) | Markdown | [docs/설문지.md](docs/설문지.md) |
 | 설문 리포트 (실습용 가상 응답 50개) | 웹페이지 | [바로 보기](https://kamja521-byte.github.io/oreum-my/report.html) · [report.html](report.html) |
 | 문항별 집계 엑셀 (표 + 연결된 차트) | Excel | [report.xlsx](report.xlsx) |
+| 설문 보고서 (분석, 인사이트, 대표 그룹, 페르소나를 표로) | Word | [report.docx](report.docx) |
 | 페르소나 4명 (가상) | Markdown | [docs/페르소나.md](docs/페르소나.md) |
 | 기능 후보 10개와 우선순위 (꼭 필요 / 있으면 좋음 / 나중에, 설문 리포트 반영) | Markdown | [docs/기능목록.md](docs/기능목록.md) |
 | 서비스 콘셉트 "바람을 등지고, 빈손으로" | Markdown | [docs/콘셉트.md](docs/콘셉트.md) |
@@ -61,7 +62,8 @@ oreum-my/
 │   ├── 여행자_응답_바꾸기.gs  # 응답자 정보 문항 추가 + 여행자 50명 응답으로 바꾸기
 │   ├── 응답.xlsx         # 첫 번째 가상 응답 (10문항, 페르소나 기반)
 │   ├── make_report.py    # 엑셀로 report.html 만들기
-│   └── make_xlsx.py      # 엑셀로 문항별 집계 report.xlsx 만들기 (openpyxl 필요)
+│   ├── make_xlsx.py      # 엑셀로 문항별 집계 report.xlsx 만들기 (openpyxl 필요)
+│   └── make_docx.py      # 엑셀로 Word 보고서 report.docx 만들기 (python-docx 필요)
 ├── 캡처/
 │   ├── 1_발표자료_표지.png
 │   ├── 2_발표자료_확산흐름.png
@@ -70,6 +72,7 @@ oreum-my/
 ├── index.html        # 서비스 화면 시안
 ├── report.html       # 설문 리포트
 ├── report.xlsx       # 문항별 집계 엑셀
+├── report.docx       # Word 보고서
 ├── 오름소개.txt      # 제주 오름 6곳 소개
 ├── .gitignore        # Git이 기록하지 않을 파일 목록
 └── README.md
@@ -151,10 +154,11 @@ oreum-my/
 - 리포트 맨 위에 **PDF로 저장** 버튼을 넣었다. 누르면 A4 인쇄 화면이 뜨고, 버튼은 PDF에 나오지 않는다. 그래프·카드·표는 페이지 중간에서 잘리지 않고 통째로 다음 장으로 넘어간다(자유 답변 목록만 주제 묶음 사이에서 나뉜다). 그룹 대표 답변이 만들 때마다 바뀌던 것도 고쳤다.
 - 메뉴 구조도(`flow.html`)도 바뀐 우선순위에 맞췄다. 메뉴를 스테이션·런 패스 → 코스 → 일정 → 러닝 카드 순서로 놓고(색은 기능마다 그대로), 활동 고르기·장비 대여·날씨 안내를 하위 화면에 넣고, 기본 흐름을 "바로 달리기"와 "여행 전에 계획하기" 두 가지로 나눴다.
 - 문항별 집계를 엑셀(`report.xlsx`)로도 만들었다(`survey/make_xlsx.py`). 요약 시트와 문항마다 시트 하나(자유 답변 포함 14개)에 집계 표와 그 표에 연결된 차트를 넣었다. 파란 응답 수를 고치면 비율 수식과 차트가 함께 바뀐다. 집계 방법은 웹 리포트와 같다.
+- 분석 결과, 인사이트, 대표 그룹(+ 그룹별 기능 우선순위), 페르소나를 Word 보고서(`report.docx`, `survey/make_docx.py`)로 만들었다. 그래프 대신 숫자를 표로 넣었고, 페르소나의 "근거" 칸은 그룹 규칙으로 센 인원과 비율로 채웠다. 리포트 맨 위에 **Word로 받기**, **Excel로 받기** 버튼을 넣었다.
 - README 맨 위에 GitHub Pages 주소를 넣었다.
 
 **배운 점**
 - 구글폼에 응답을 자동으로 넣으면 흐름을 미리 시험해 볼 수 있지만, 그 숫자는 내가 정한 확률을 되돌려 보여 줄 뿐이라 기획의 근거가 될 수 없다.
 - 엑셀(xlsx)은 XML 파일을 묶은 zip이라 별도 프로그램 없이도 읽을 수 있다.
 - 여러 개 고르는 문항은 보기 글자 안에 쉼표가 있으면 쉼표로 잘라 셀 수 없어서, 보기 글자를 하나씩 찾아 세야 한다.
-- 실제 설문을 받으면 `survey/응답.xlsx`만 바꾸고 `make_report.py`의 `SIMULATED`를 `False`로 바꿔 다시 실행하면 된다. 엑셀 집계도 `python survey/make_xlsx.py`로 다시 만든다.
+- 실제 설문을 받으면 `survey/응답.xlsx`만 바꾸고 `make_report.py`의 `SIMULATED`를 `False`로 바꿔 다시 실행하면 된다. 엑셀 집계와 Word 보고서도 `python survey/make_xlsx.py`, `python survey/make_docx.py`로 다시 만든다.

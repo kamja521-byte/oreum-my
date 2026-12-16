@@ -175,23 +175,27 @@ def tally(answers):
     return out
 
 
-def groups(answers):
-    """docs/페르소나.md의 예상 그룹 규칙으로 응답자를 나눈다 (겹칠 수 있음)."""
+def group_members(answers):
+    """docs/페르소나.md의 예상 그룹 규칙으로 응답자를 나눈다 (겹칠 수 있음). {그룹: [응답…]}"""
     o1, o2, o3, o7, o8, o9 = (Q[n][2] for n in (1, 2, 3, 7, 8, 9))
-    res = {"A": 0, "B": 0, "C": 0, "D": 0}
+    res = {"A": [], "B": [], "C": [], "D": []}
     for a in answers:
         p3, _ = parse_many(a[3], o3)
         p7, _ = parse_many(a[7], o7)
         p9, _ = parse_many(a[9], o9)
         if a[1] in o1[2:] and a[2] == o2[1] and set(p3) & set(o3[0:3]):
-            res["A"] += 1
+            res["A"].append(a)
         if a[1] in o1[0:2] and set(p3) & set(o3[3:6]):
-            res["B"] += 1
+            res["B"].append(a)
         if a[8] in o8[0:2] and o7[5] in p7:
-            res["C"] += 1
+            res["C"].append(a)
         if o9[0] not in p9 and (o9[1] in p9 or o9[3] in p9):
-            res["D"] += 1
+            res["D"].append(a)
     return res
+
+
+def groups(answers):
+    return {k: len(v) for k, v in group_members(answers).items()}
 
 
 # ── HTML 만들기 ───────────────────────────────────────────
@@ -934,10 +938,16 @@ td:nth-child(n+2), th:nth-child(n+2) {{ text-align: right; font-variant-numeric:
   font-size: 13px; padding: 6px 10px; border-radius: 6px; white-space: pre-line; opacity: 0; transition: opacity .1s; max-width: 280px; z-index: 10; }}
 footer {{ margin-top: 40px; color: var(--text-secondary); font-size: 13px; }}
 a {{ color: var(--series-1); }}
-header {{ display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }}
+header {{ display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; }}
+header > div:first-child {{ flex: 1 1 420px; }}
 .print-btn {{ flex: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   color: #fff; background: var(--series-1); border: 0; border-radius: 8px; padding: 9px 16px; }}
 .print-btn:hover {{ background: var(--series-1-top); }}
+.actions {{ display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; flex: none; }}
+a.print-btn {{ text-decoration: none; display: inline-block; }}
+.print-btn.ghost {{ background: var(--surface-1); color: var(--series-1-top); border: 1px solid var(--line); }}
+.print-btn.ghost:hover {{ background: var(--track); }}
+@media (max-width: 560px) {{ header {{ flex-direction: column; }} .actions {{ justify-content: flex-start; }} }}
 .print-btn:focus-visible {{ outline: 2px solid var(--series-1-top); outline-offset: 2px; }}
 
 /* 인쇄·PDF: A4, 버튼 숨김, 그래프와 카드가 페이지 중간에서 잘리지 않게 */
@@ -969,7 +979,11 @@ header {{ display: flex; align-items: flex-start; justify-content: space-between
     <h1>런스테이션 제주 설문 리포트</h1>
     <p>제주 여행 중 운동에 대한 사용자 설문 {nq}문항 · 응답자 {total}명</p>
   </div>
-  <button type="button" class="print-btn no-print" onclick="window.print()">PDF로 저장</button>
+  <div class="actions no-print">
+    <button type="button" class="print-btn" onclick="window.print()">PDF로 저장</button>
+    <a class="print-btn ghost" href="report.docx" download>Word로 받기</a>
+    <a class="print-btn ghost" href="report.xlsx" download>Excel로 받기</a>
+  </div>
 </header>
 {banner}
 
