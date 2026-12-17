@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>런스테이션 제주 · 바람을 등지고, 빈손으로</title>
+<meta name="description" content="카페에 짐을 맡기고, 바람을 등지고 달리고, 샤워하고, 라떼 한 잔. 제주를 빈손으로 달리는 웹사이트 서비스, 런스테이션 제주.">
+<style>
+  :root { --navy:#17252b; --navy-2:#22363e; --orange:#f2a57e; --orange-deep:#c2552d; --sand:#f6f4ef; --line:#e4ded3; --muted:#66737a; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: var(--sand); color: var(--navy); line-height: 1.6; }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(246,244,239,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .hdr { display: flex; align-items: center; height: 64px; gap: 16px; }
+  .brand { font-weight: 800; font-size: 18px; display: flex; gap: 8px; align-items: center; text-decoration: none; margin-right: auto; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
+  .nav a { text-decoration: none; font-weight: 700; color: var(--muted); padding: 8px 12px; font-size: 15px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 22px; border-radius: 999px; font-weight: 800; text-decoration: none; background: var(--orange); color: var(--navy); }
+  .btn.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); }
+  .btn.sm { padding: 9px 16px; font-size: 14px; background: var(--navy); color: #fff; }
+  .hero { background: var(--navy); color: #fff; overflow: hidden; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; padding-top: 64px; padding-bottom: 64px; }
+  .eyebrow { color: var(--orange); font-weight: 800; letter-spacing: .02em; margin: 0 0 10px; }
+  h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.2; margin: 0 0 18px; letter-spacing: -.02em; }
+  .lead { font-size: 18px; color: #c9d5d8; margin: 0 0 28px; max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .hero-art { position: relative; }
+  .hero-art svg { width: 100%; height: auto; display: block; border-radius: 24px; }
+  .wind { animation: drift 3s ease-in-out infinite; }
+  @keyframes drift { 50% { transform: translateX(10px); } }
+  @media (prefers-reduced-motion: reduce) { .wind { animation: none; } html { scroll-behavior: auto; } }
+  section { padding: 72px 0; }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); margin: 0 0 12px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0 0 32px; font-size: 17px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  .steps li { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px; counter-increment: s; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--orange); font-weight: 800; margin-bottom: 12px; }
+  .steps b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .steps span { color: var(--muted); font-size: 15px; }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .feat { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
+  .feat figure { margin: 0; position: relative; aspect-ratio: 4/3; background: var(--navy); }
+  .feat img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .feat figcaption { position: absolute; right: 8px; bottom: 8px; font-size: 11px; font-weight: 600; color: #fff; background: rgba(23,37,43,.72); padding: 2px 7px; border-radius: 999px; }
+  .feat div { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .feat h3 { margin: 0; font-size: 19px; }
+  .feat p { margin: 0; color: var(--muted); flex: 1; }
+  .feat a { font-weight: 800; color: var(--orange-deep); text-decoration: none; }
+  .wind-sec { background: var(--navy); color: #fff; }
+  .wind-sec .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  .wind-sec .sub { color: #c9d5d8; }
+  .pass { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 36px; }
+  .price { font-size: 44px; font-weight: 900; margin: 0; }
+  .price small { font-size: 16px; color: var(--muted); font-weight: 700; }
+  .pass ul { margin: 0; padding-left: 20px; font-size: 17px; }
+  .quote { font-size: clamp(22px, 3vw, 30px); font-weight: 800; text-align: center; margin: 0 auto 28px; max-width: 22em; }
+  .end { text-align: center; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+  footer a { margin-right: 14px; font-weight: 700; }
+  @media (max-width: 860px) {
+    .hero .wrap, .wind-sec .wrap, .pass { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .features { grid-template-columns: 1fr; }
+    .nav { display: none; }
+  }
+  @media (max-width: 480px) { .steps { grid-template-columns: 1fr; } section { padding: 52px 0; } .pass { padding: 24px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hdr">
+    <a class="brand" href="#top"><span class="dot"></span>런스테이션 제주</a>
+    <nav class="nav" aria-label="랜딩 메뉴"><a href="#how">이용 방법</a><a href="#features">할 수 있는 일</a><a href="#pass">런 패스</a></nav>
+    <a class="btn sm" href="index.html">서비스 열기</a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">바람을 등지고, 빈손으로</p>
+        <h1>빈손으로 와도 괜찮아요.<br>제주의 바람이 등을 밀어 줄 테니까.</h1>
+        <p class="lead">카페에 짐을 맡기고, 바람을 등지고 바다를 따라 달리고, 도착한 곳에서 샤워하고 라떼 한 잔. 설치할 것 없이 브라우저에서 바로 열어요.</p>
+        <div class="cta">
+          <a class="btn" href="index.html#routes">오늘 달릴 길 찾기 →</a>
+          <a class="btn ghost" href="index.html">서비스 둘러보기</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg viewBox="0 0 480 360" role="img" aria-label="남색 하늘 아래 오름과 바다, 주황 점선 코스가 출발 스테이션에서 도착 스테이션으로 이어지고 바람이 등 뒤에서 불어요">
+          <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22363e"/><stop offset=".75" stop-color="#3b5560"/><stop offset="1" stop-color="#f2a57e"/></linearGradient></defs>
+          <rect width="480" height="360" fill="url(#sky)"/>
+          <circle cx="330" cy="208" r="40" fill="#f2a57e"/>
+          <path d="M0 230 C70 196 120 160 190 166 C250 172 270 214 330 218 C390 222 430 190 480 196 L480 260 L0 260 Z" fill="#17252b"/>
+          <rect y="252" width="480" height="108" fill="#1d3a48"/>
+          <path d="M0 312 C100 296 200 306 300 300 C380 296 430 300 480 292 L480 360 L0 360 Z" fill="#f6f4ef"/>
+          <path d="M56 300 C140 284 230 290 300 284 C360 280 400 276 430 270" fill="none" stroke="#f2a57e" stroke-width="5" stroke-dasharray="10 9" stroke-linecap="round"/>
+          <circle cx="56" cy="300" r="11" fill="#fff"/><circle cx="430" cy="270" r="11" fill="#f2a57e" stroke="#fff" stroke-width="3"/>
+          <g class="wind" fill="none" stroke="#f2a57e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".85">
+            <path d="M40 70 h80 m-14 -11 l14 11 l-14 11"/><path d="M150 112 h100 m-14 -11 l14 11 l-14 11"/><path d="M90 150 h60 m-12 -9 l12 9 l-12 9"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>그렇게 흘러가는 하루</h2>
+      <p class="sub">카페, 게스트하우스, 서핑숍이 러닝 스테이션이 되어 짐을 맡아 주고, 운동화를 빌려주고, 씻을 곳을 내어 줘요.</p>
+      <ol class="steps">
+        <li><b>짐 맡기기</b><span>출발 스테이션에 가방을 두고 운동화 끈을 묶어요. 짐은 도착 스테이션으로 먼저 가 있어요.</span></li>
+        <li><b>바람 등지고 달리기</b><span>그날 바람이 부는 쪽을 읽어 한 방향으로만 달려요. 비나 강풍이면 길을 바꿔 알려 드려요.</span></li>
+        <li><b>샤워와 라떼</b><span>도착 스테이션에서 따뜻한 샤워, 그리고 라떼 한 잔으로 숨을 골라요.</span></li>
+        <li><b>다음 일정으로</b><span>가벼워진 몸으로 근처 맛집과 카페까지. 달린 길은 러닝 카드로 남겨요.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="features" style="padding-top:0">
+    <div class="wrap">
+      <h2>입력 몇 개면 오늘이 정해져요</h2>
+      <p class="sub">누구와, 어떤 날씨에, 얼마나 쓸지 고르면 알맞은 길과 시간표를 골라 드려요.</p>
+      <div class="features">
+        <article class="feat">
+          <figure><img src="images/activities/run-default.png" alt="해 질 녘 바닷길을 달리는 사람" loading="lazy"><figcaption>AI로 만든 이미지</figcaption></figure>
+          <div><h3>바람 등지는 편도 코스</h3><p>동네·거리·시간대를 고르면 바람이 등을 미는 방향으로 출발·도착 스테이션을 정해요. 영어·중국어 안내도 함께.</p><a href="index.html#routes">코스 찾기 →</a></div>
+        </article>
+        <article class="feat">
+          <figure><img src="images/activities/hyeopjae-beach.png" alt="바닷가에서 모래놀이하는 아이" loading="lazy"><figcaption>AI로 만든 이미지</figcaption></figure>
+          <div><h3>날씨·동행별 오늘 할 일</h3><p>아이와 함께인 날, 비 오는 날에도. 바다·오름·실내 활동에서 씻고 저녁까지 이어지는 시간표를 짜 드려요.</p><a href="index.html#activity">오늘 할 일 보기 →</a></div>
+        </article>
+        <article class="feat">
+          <figure><img src="images/oreums/saebyeol.png" alt="억새 들판 사이로 오름을 오르는 사람" loading="lazy"><figcaption>AI로 만든 이미지</figcaption></figure>
+          <div><h3>나에게 맞는 오름 3곳</h3><p>체력과 시간, 보고 싶은 풍경으로 제주 오름 25곳 중 오늘 오를 곳을 골라 드려요.</p><a href="index.html#oreums">오름 고르기 →</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="wind-sec">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">바람과 싸우지 않는 달리기</p>
+        <h2>제주의 바람은 거세요.<br>그래서 함께 달리기로 했어요.</h2>
+        <p class="sub">처음 달리는 사람에게는 짧고 평평한 길을, 오래 달려 온 사람에게는 오름을 넘는 긴 길을. 누구든 자기 속도로 제주를 만날 수 있어요.</p>
+        <a class="btn" href="index.html#trip">체크아웃 날 짐·샤워 계획 →</a>
+      </div>
+      <figure style="margin:0;position:relative">
+        <img src="images/oreums/sarabong.png" alt="오름 정자에서 항구 너머로 지는 해를 바라보는 사람" style="width:100%;border-radius:20px;display:block" loading="lazy">
+        <figcaption style="position:absolute;right:10px;bottom:10px;font-size:11px;font-weight:600;background:rgba(23,37,43,.72);padding:2px 8px;border-radius:999px">AI로 만든 이미지</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="pass">
+    <div class="wrap">
+      <div class="pass">
+        <div>
+          <p class="eyebrow" style="color:var(--orange-deep)">런 패스 1회권</p>
+          <p class="price">12,000원 <small>/ 1인</small></p>
+          <p class="sub" style="margin:8px 0 0">짐 보관, 샤워, 음료 한 잔을 한 번에. 따로 사는 것보다 가볍게.</p>
+        </div>
+        <div>
+          <ul><li>출발 스테이션에 짐 보관</li><li>도착 스테이션 샤워</li><li>라떼 등 음료 1잔</li><li>러닝화·러닝복 대여는 더할 수 있어요</li></ul>
+          <p style="margin:18px 0 0"><a class="btn sm" href="index.html#pass">나에게 맞는 런 패스 고르기</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="end" style="padding-top:0">
+    <div class="wrap">
+      <p class="quote">운동화도, 씻을 곳 걱정도 내려놓고 오세요.<br>바람과 길, 라떼 한 잔은 준비해 둘게요.</p>
+      <a class="btn" href="index.html">런스테이션 제주 시작하기 →</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="index.html">서비스 화면</a><a href="flow.html">메뉴 구조도</a><a href="report.html">설문 리포트</a><a href="https://github.com/kamja521-byte/oreum-my">GitHub</a></p>
+    <p style="margin:0">웹사이트 시안이에요. 가격·스테이션·날씨는 모두 예시이고, 그림은 Gemini로 만들었어요.</p>
+  </div>
+</footer>
+</body>
+</html>
