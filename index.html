@@ -407,6 +407,10 @@
   .tp-cost span { color: var(--muted); }
   .tp-cost .sum { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; font-size: 15px; }
   .tp-cost .sum span { color: var(--ink); font-weight: 700; }
+  /* 저녁 일정 잇기 */
+  .dn-stop { margin: 12px 0 0; font-size: 15px; }
+  .dn-stop span { color: var(--muted); font-size: 13px; margin-left: 4px; }
+  .dn-stop + .rt-why { margin-top: 4px; }
   @media (max-width: 560px) { .rt-stats { grid-template-columns: repeat(2, 1fr); } .rt-stations { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -480,6 +484,11 @@
       </div>
 
       <div class="card" style="margin-top:14px">
+        <button class="list-item" data-go="dinner">
+          <div class="icon-circle">🍽️</div>
+          <div class="grow"><strong>달린 뒤 저녁 일정 잇기</strong><span class="s">샤워하고 걸어서 맛집 · 카페 · 시장까지</span></div>
+          <span class="chev">›</span>
+        </button>
         <button class="list-item" data-go="trip">
           <div class="icon-circle">🧳</div>
           <div class="grow"><strong>체크아웃 날 짐·샤워 계획</strong><span class="s">캐리어 맡기고 달린 뒤 씻고 공항까지</span></div>
@@ -750,7 +759,7 @@
         <div class="stat"><b>26분</b><small>시간</small></div>
         <div class="stat"><b>6'30"</b><small>평균 페이스</small></div>
       </div>
-      <button class="btn light" data-go="plan">다음 일정 보기 · 동문시장 저녁</button>
+      <button class="btn light" data-dinner="dongmun">다음 일정 보기 · 동문시장 저녁</button>
       <button class="btn ghost" data-go="card">러닝 카드 미리 보기 (있으면 좋음)</button>
     </section>
 
@@ -824,6 +833,19 @@
       <p class="note">가격, 공항까지 걸리는 시간, 택시 요금은 화면 시안용 어림값이에요. 코스는 그날 바람을 등지는 방향으로 골라요.</p>
     </section>
 
+    <!-- 저녁 일정 잇기 (data/places.json + data/stations.json) -->
+    <section class="screen" data-screen="dinner" data-title="달린 뒤 저녁 일정" data-tab="plan">
+      <p class="label">샤워하고 바로 저녁으로</p>
+      <h2 class="title">달린 뒤 걸어서 가는 저녁 일정</h2>
+      <p class="sub">도착 스테이션과 먹고 싶은 것을 고르면 샤워 → 저녁 → 카페·시장으로 걸어서 이어지는 일정을 짜 드려요.</p>
+      <div class="card pickbox" style="margin-top:14px">
+        <div class="ofilter" id="dnForm" aria-label="저녁 일정 조건"></div>
+        <div class="map rt-map" id="dnMap"></div>
+        <div id="dnResult" aria-live="polite"><p class="ores-empty">불러오는 중…</p></div>
+      </div>
+      <p class="note">가게 이름은 시장 말고는 모두 화면 시안용 가상 이름이에요. 걷는 시간, 영업시간, 가격은 어림값이에요.</p>
+    </section>
+
     <!-- 오름 고르기 (data/oreums.json) -->
     <section class="screen" data-screen="oreums" data-title="오름 고르기" data-tab="oreum">
       <p class="label" id="oreLabel">제주 오름</p>
@@ -859,7 +881,7 @@
     <a href="report.html">설문 리포트</a>
     <a href="https://github.com/kamja521-byte/oreum-my/blob/main/docs/화면목록.md">화면 목록</a>
     <a href="https://github.com/kamja521-byte/oreum-my">GitHub</a>
-    <span class="fine">웹사이트 시안 · 날씨, 가게, 예약 정보는 모두 예시예요. 메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요. 오름 목록은 data/oreums.json, 편도 코스는 data/stations.json과 data/courses.json, 짐·샤워 계획은 여기에 data/trip.json을 더해 불러와요.</span>
+    <span class="fine">웹사이트 시안 · 날씨, 가게, 예약 정보는 모두 예시예요. 메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요. 오름 목록은 data/oreums.json, 편도 코스는 data/stations.json과 data/courses.json, 짐·샤워 계획은 여기에 data/trip.json을, 저녁 일정은 data/places.json을 더해 불러와요.</span>
   </div>
 </footer>
 
@@ -1023,5 +1045,6 @@
 <script type="module" src="js/oreums.js"></script>
 <script type="module" src="js/routes.js"></script>
 <script type="module" src="js/trip.js"></script>
+<script type="module" src="js/dinner.js"></script>
 </body>
 </html>

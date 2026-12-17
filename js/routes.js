@@ -226,6 +226,7 @@ function init({ areas, stations }, courses, weather) {
           <div><span class="chip">도착 · 샤워</span><strong>${r.to.icon} ${esc(r.to.name.ko)}</strong><small>${esc(r.to.type)} · ${esc(r.to.hours)} · 샤워 ${r.to.showers}</small></div>
         </div>
         <button class="btn" data-go="ticketBuy">이 코스로 런 패스 예약</button>
+        <button class="btn ghost" data-dinner="${esc(r.to.id)}">🍽️ 달린 뒤 ${esc(r.to.name.ko)} 근처 저녁 일정 잇기</button>
       </div>
       ${list.length > 1 ? `<p class="pick-head">다른 코스</p>
       <ol class="picks">${list.map((x, i) => i === Math.min(selected, list.length - 1) ? '' : `
