@@ -4,6 +4,9 @@
 // 데이터: data/activities.json, data/oreums.json, data/courses.json, data/stations.json, data/pass.json, data/weather.json, data/weather_rules.json
 
 import { heading, windFromDeg, weatherState, DEFAULT_RULES } from './routes.js';
+import { picture as drawPicture } from './picture.js';
+// 활동 그림: 있으면 AI 표시를 붙이고, 없거나 못 불러오면 프로젝트 색 기본 그림(rules.defaultImage)을 보여 줘요
+const picture = (a, R, big) => drawPicture(a, big, { defaultImage: R.defaultImage, label: R.aiImageLabel });
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -11,12 +14,6 @@ const dur = m => `${Math.floor(m / 60) ? `${Math.floor(m / 60)}시간 ` : ''}${m
 const won = n => n.toLocaleString('ko-KR') + '원';
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-// 활동 그림: 있으면 AI로 만든 그림에 작은 표시를 붙이고, 없거나 못 불러오면 프로젝트 색 기본 그림을 보여 줘요
-function picture(a, R, big) {
-  const def = R.defaultImage, ai = !!a.image;
-  const img = `<img src="${esc(a.image || def)}" alt="${big ? esc(a.name) + ' 그림' : ''}" width="${big ? 501 : 72}" height="${big ? 501 : 72}"${big ? '' : ' loading="lazy"'} onerror="this.onerror=null;this.src='${esc(def)}';this.parentNode.classList.remove('ai')">`;
-  return `<figure class="ac-fig ${big ? 'big' : 'thumb'}${ai ? ' ai' : ''}">${img}<figcaption>${esc(R.aiImageLabel)}</figcaption></figure>`;
-}
 const KIND = { run: '달리기', walk: '걷기', oreum: '오름', sea: '바다', indoor: '실내' };
 const WANT_OF = { run: 'run', walk: 'walk', oreum: 'walk', sea: 'sea' }; // "걷기·오름"은 걷기와 오름 둘 다
 const WANT_NAME = { run: '달리기', walk: '걷기·오름', sea: '바다 물놀이' };

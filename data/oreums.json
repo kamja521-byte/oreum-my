@@ -1,6 +1,7 @@
 [
   {
     "id": "seongsan-ilchulbong",
+    "image": "images/oreums/seongsan-ilchulbong.png",
     "name": "성산일출봉",
     "region": "동",
     "climbMinutes": 25,
@@ -23,6 +24,7 @@
   },
   {
     "id": "saebyeol",
+    "image": "images/oreums/saebyeol.png",
     "name": "새별오름",
     "region": "서",
     "climbMinutes": 30,
@@ -65,6 +67,7 @@
   },
   {
     "id": "yongnuni",
+    "image": "images/oreums/yongnuni.png",
     "name": "용눈이오름",
     "region": "동",
     "climbMinutes": 30,
@@ -127,6 +130,7 @@
   },
   {
     "id": "geumak",
+    "image": "images/oreums/geumak.png",
     "name": "금오름",
     "region": "서",
     "climbMinutes": 20,
@@ -148,6 +152,7 @@
   },
   {
     "id": "sarabong",
+    "image": "images/oreums/sarabong.png",
     "name": "사라봉",
     "region": "북",
     "climbMinutes": 15,
@@ -169,6 +174,7 @@
   },
   {
     "id": "byeoldobong",
+    "image": "images/oreums/byeoldobong.png",
     "name": "별도봉",
     "region": "북",
     "climbMinutes": 20,
@@ -189,6 +195,7 @@
   },
   {
     "id": "dodubong",
+    "image": "images/oreums/dodubong.png",
     "name": "도두봉",
     "region": "북",
     "climbMinutes": 10,
@@ -210,6 +217,7 @@
   },
   {
     "id": "songaksan",
+    "image": "images/oreums/songaksan.png",
     "name": "송악산",
     "region": "남",
     "climbMinutes": 40,
@@ -332,6 +340,7 @@
   },
   {
     "id": "jeoji",
+    "image": "images/oreums/jeoji.png",
     "name": "저지오름",
     "region": "서",
     "climbMinutes": 25,
@@ -414,6 +423,7 @@
   },
   {
     "id": "sanbangsan",
+    "image": "images/oreums/sanbangsan.png",
     "name": "산방산",
     "region": "남",
     "climbMinutes": 20,
@@ -434,6 +444,7 @@
   },
   {
     "id": "gogeunsan",
+    "image": "images/oreums/gogeunsan.png",
     "name": "고근산",
     "region": "남",
     "climbMinutes": 20,
@@ -455,6 +466,7 @@
   },
   {
     "id": "suwolbong",
+    "image": "images/oreums/suwolbong.png",
     "name": "수월봉",
     "region": "서",
     "climbMinutes": 10,

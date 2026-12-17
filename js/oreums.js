@@ -1,6 +1,7 @@
 // 오름 페이지: data/oreums.json과 data/weather.json을 읽어
 // (1) 조건에 맞는 오름 3곳을 이유와 함께 추천하고 (2) 전체 오름을 조건으로 걸러 보여 줘요.
 
+import { picture } from './picture.js'; // 오름 그림(없으면 프로젝트 색 기본 그림)
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lvlClass = { '쉬움': 'easy', '보통': 'mid', '어려움': 'hard' };
 
@@ -106,7 +107,7 @@ function init(oreums, weather) {
   function card(s, rank) {
     const o = s.o;
     return `<li class="pick">
-      <span class="rank">${rank}</span>
+      <span class="rank">${rank}</span>${picture(o, false)}
       <div class="grow">
         <strong>${esc(o.name)}</strong><span class="lvl ${lvlClass[o.difficulty]}">${esc(o.difficulty)}</span>
         <div class="meta">${esc(o.region)} · 오르는 데 ${o.climbMinutes}분 · ${o.rainyDayOk ? '☂️ 비 와도 OK' : '☀️ 맑은 날 추천'}</div>
@@ -169,15 +170,16 @@ function init(oreums, weather) {
     list.innerHTML = shown.map(o => `
       <details class="ore" id="ore-${esc(o.id)}">
         <summary>
-          <div class="icon-circle">${o.rainyDayOk ? '☂️' : '⛰️'}</div>
+          ${picture(o, false)}
           <div class="grow">
             <strong>${esc(o.name)}</strong><span class="lvl ${lvlClass[o.difficulty] || ''}">${esc(o.difficulty)}</span>
-            <div class="meta">${esc(o.region)} · 오르는 데 ${o.climbMinutes}분 · ${o.companions.map(esc).join(', ')}${o.strollerOk ? ' · 유모차 OK' : ''}</div>
+            <div class="meta">${esc(o.region)} · 오르는 데 ${o.climbMinutes}분 · ${o.companions.map(esc).join(', ')}${o.strollerOk ? ' · 유모차 OK' : ''}${o.rainyDayOk ? ' · ☂️ 비 와도 OK' : ''}</div>
             <div class="tags">${o.moods.map(m => `<span>#${esc(m)}</span>`).join('')}</div>
           </div>
           <span class="chev" aria-hidden="true">›</span>
         </summary>
         <div class="body">
+          ${picture(o, true)}
           <p>${esc(o.intro)}</p>
           <p class="rain">${o.rainyDayOk ? '☂️ 비 오는 날도 가능' : '☀️ 맑은 날 추천'} · ${esc(o.rainyNote)}</p>
         </div>
