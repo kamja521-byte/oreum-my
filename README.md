@@ -78,10 +78,27 @@ oreum-my/
 ├── report.xlsx       # 문항별 집계 엑셀
 ├── report.docx       # Word 보고서
 ├── 오름소개.txt      # 제주 오름 6곳 소개
+├── ai-server/
+│   └── server.py     # 내 컴퓨터에서 AI 추천을 시험하는 테스트 서버 (http://localhost:8787)
+├── prompts/
+│   └── system-prompt.md # AI 추천 지시문 (고르는 기준, 말투, 답 모양)
 ├── config.example.js # 키 설정 예시 (키 자리는 비어 있음, 복사해서 config.js로 씀)
 ├── .gitignore        # Git이 기록하지 않을 파일 목록
 └── README.md
 ```
+
+### AI 추천 테스트 (내 컴퓨터에서)
+
+```powershell
+python ai-server/server.py
+```
+
+1. 위 명령을 프로젝트 폴더에서 실행하고 http://localhost:8787/#chat 을 열어요.
+2. 대화 화면에 여행 조건을 한 줄로 보내면, 답을 쓰는 동안 로딩 표시가 나와요(보통 20~30초).
+3. 질문마다 이 컴퓨터의 Claude Code(`claude` 명령)가 하위 에이전트로 한 번 떠요. `prompts/system-prompt.md`를 지시로 받고, `data/`의 JSON만 보고 코스와 저녁을 골라요. 도구·인터넷·MCP는 끈 채로 돌아가요.
+4. 서버가 AI가 고른 스테이션·코스·가게 id를 `data/`와 맞춰 보고, 없는 것은 빼요.
+
+API 키는 필요 없고 `claude`에 로그인된 계정을 써요. 질문 하나에 약 0.1달러 정도 사용량이 들어요. 다른 주소(8765 미리보기, GitHub Pages)로 열면 지금까지처럼 시안 답이 나와요.
 
 ### 키 설정
 
