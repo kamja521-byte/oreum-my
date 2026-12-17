@@ -1,0 +1,29 @@
+{
+  "note": "화면 시안용 예시 값이에요. 가격은 설문에서 가장 많이 고른 1만~1만 5천 원 구간에 맞췄고, 공항까지 걸리는 시간과 택시 요금은 어림값이에요.",
+  "prices": {
+    "runPass": { "name": "런 패스 1회권", "won": 12000, "includes": "짐 보관, 샤워, 음료 1잔" },
+    "luggageMove": { "name": "짐 이동 (출발 → 도착 스테이션)", "won": 5000 },
+    "shoes": { "name": "러닝화 대여", "won": 5000 },
+    "bus": { "name": "공항 가는 버스", "won": 1500 }
+  },
+  "times": {
+    "toStartMin": 15,
+    "dropOffMin": 10,
+    "showerMin": 25,
+    "airportBeforeMin": { "domestic": 60, "international": 120 }
+  },
+  "toAirport": {
+    "iho":         { "busMin": 15, "taxiMin": 10, "taxiWon": 8000 },
+    "yongduam":    { "busMin": 15, "taxiMin": 8,  "taxiWon": 6000 },
+    "tapdong":     { "busMin": 20, "taxiMin": 10, "taxiWon": 7000 },
+    "dongmun":     { "busMin": 25, "taxiMin": 12, "taxiWon": 8000 },
+    "sarabong":    { "busMin": 30, "taxiMin": 15, "taxiWon": 10000 },
+    "handam":      { "busMin": 45, "taxiMin": 30, "taxiWon": 26000 },
+    "gwakji":      { "busMin": 50, "taxiMin": 35, "taxiWon": 30000 },
+    "hallim":      { "busMin": 65, "taxiMin": 40, "taxiWon": 36000 },
+    "hyeopjae":    { "busMin": 70, "taxiMin": 45, "taxiWon": 40000 },
+    "olle-market": { "busMin": 80, "taxiMin": 55, "taxiWon": 50000 },
+    "bomok":       { "busMin": 90, "taxiMin": 60, "taxiWon": 54000 },
+    "soesokkak":   { "busMin": 95, "taxiMin": 60, "taxiWon": 55000 }
+  }
+}

@@ -394,6 +394,19 @@
   .rt-stations { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
   .rt-stations > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
   .rt-stations small { color: var(--muted); font-size: 12.5px; }
+  /* 짐·샤워 계획 */
+  .tl { list-style: none; margin: 14px 0 0; padding: 0; border-left: 3px solid var(--line); margin-left: 52px; }
+  .tl li { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 0 0 14px 14px; }
+  .tl time { position: absolute; left: -58px; top: 2px; width: 44px; text-align: right; font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tl .tl-ic { position: absolute; left: -13px; top: 0; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; font-size: 13px; }
+  .tl li > div { padding-left: 12px; }
+  .tl strong { display: block; font-size: 15px; }
+  .tl small { display: block; color: var(--muted); font-size: 13px; }
+  .tp-cost { background: var(--sand); border-radius: 14px; padding: 10px 14px; margin-top: 4px; font-size: 14px; }
+  .tp-cost div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+  .tp-cost span { color: var(--muted); }
+  .tp-cost .sum { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; font-size: 15px; }
+  .tp-cost .sum span { color: var(--ink); font-weight: 700; }
   @media (max-width: 560px) { .rt-stats { grid-template-columns: repeat(2, 1fr); } .rt-stations { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -467,6 +480,11 @@
       </div>
 
       <div class="card" style="margin-top:14px">
+        <button class="list-item" data-go="trip">
+          <div class="icon-circle">🧳</div>
+          <div class="grow"><strong>체크아웃 날 짐·샤워 계획</strong><span class="s">캐리어 맡기고 달린 뒤 씻고 공항까지</span></div>
+          <span class="chev">›</span>
+        </button>
         <button class="list-item" data-go="routes">
           <div class="icon-circle">🧭</div>
           <div class="grow"><strong>동네·거리로 편도 코스 찾기</strong><span class="s">탑동, 애월, 서귀포 · 바람을 등지는 방향으로</span></div>
@@ -643,6 +661,7 @@
           <span class="chip">도착 추천</span>
         </button>
       </div>
+      <button class="btn ghost" data-go="trip">🧳 체크아웃 날 짐·샤워 계획 세우기</button>
       <p class="note">가게 이름은 화면 시안용 가상 이름이에요</p>
     </section>
 
@@ -793,6 +812,18 @@
       <p class="note">스테이션, 거리, 가로등 정보는 화면 시안용 예시예요. 예상 시간은 거리별 페이스(3km 7분, 5km 6분 30초, 8km 6분/km)에 오르막을 더해 어림했어요.</p>
     </section>
 
+    <!-- 짐·샤워 계획 (data/trip.json + 편도 코스 데이터) -->
+    <section class="screen" data-screen="trip" data-title="체크아웃 날 짐·샤워 계획" data-tab="station">
+      <p class="label">체크아웃부터 비행기까지</p>
+      <h2 class="title">캐리어는 맡기고, 달리고, 씻고 공항으로</h2>
+      <p class="sub">체크아웃과 비행기 시간을 고르면 캐리어 맡길 곳, 달릴 코스, 샤워할 곳, 공항 가는 시간까지 시간표로 짜 드려요.</p>
+      <div class="card pickbox" style="margin-top:14px">
+        <div class="ofilter" id="tpForm" aria-label="계획 조건"></div>
+        <div id="tpResult" aria-live="polite"><p class="ores-empty">불러오는 중…</p></div>
+      </div>
+      <p class="note">가격, 공항까지 걸리는 시간, 택시 요금은 화면 시안용 어림값이에요. 코스는 그날 바람을 등지는 방향으로 골라요.</p>
+    </section>
+
     <!-- 오름 고르기 (data/oreums.json) -->
     <section class="screen" data-screen="oreums" data-title="오름 고르기" data-tab="oreum">
       <p class="label" id="oreLabel">제주 오름</p>
@@ -828,7 +859,7 @@
     <a href="report.html">설문 리포트</a>
     <a href="https://github.com/kamja521-byte/oreum-my/blob/main/docs/화면목록.md">화면 목록</a>
     <a href="https://github.com/kamja521-byte/oreum-my">GitHub</a>
-    <span class="fine">웹사이트 시안 · 날씨, 가게, 예약 정보는 모두 예시예요. 메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요. 오름 목록은 data/oreums.json, 편도 코스는 data/stations.json과 data/courses.json에서 불러와요.</span>
+    <span class="fine">웹사이트 시안 · 날씨, 가게, 예약 정보는 모두 예시예요. 메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요. 오름 목록은 data/oreums.json, 편도 코스는 data/stations.json과 data/courses.json, 짐·샤워 계획은 여기에 data/trip.json을 더해 불러와요.</span>
   </div>
 </footer>
 
@@ -991,5 +1022,6 @@
 <script type="module" src="js/drone.js"></script>
 <script type="module" src="js/oreums.js"></script>
 <script type="module" src="js/routes.js"></script>
+<script type="module" src="js/trip.js"></script>
 </body>
 </html>
