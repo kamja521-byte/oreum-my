@@ -95,9 +95,14 @@ function reasons(r, ask) {
   return out;
 }
 
+// 영어·중국어 안내에서는 이름 뒤에 한국어를 함께 적어요. 현지 표지판·간판과 맞춰 보고, 직원에게 보여 줄 수 있게.
+// 예: Yongduam Wind Cafe (용두암 바람카페), 龍頭岩風咖啡（용두암 바람카페）
+export const withKo = (obj, L) => L === 'ko' || !obj.ko || obj[L] === obj.ko ? obj[L]
+  : L === 'zh' ? `${obj.zh}（${obj.ko}）` : `${obj[L]} (${obj.ko})`;
+
 function guide(r, ask) {
   const L = ask.lang;
-  const from = r.from.name[L], to = r.to.name[L], via = r.c.via[L], dir = dirName(r.run, L);
+  const from = withKo(r.from.name, L), to = withKo(r.to.name, L), via = withKo(r.c.via, L), dir = dirName(r.run, L);
   const strongTail = ask.windMs >= 2 && r.tail >= 0.3;
   const wind = ask.windMs < 2
     ? { ko: '바람이 약한 날이에요.', en: 'The wind is light today.', zh: '今天風很小。' }[L]
@@ -105,15 +110,15 @@ function guide(r, ask) {
       ? { ko: `${windName(ask.windFrom, L)}이 등을 밀어 줘요.`, en: `The ${windName(ask.windFrom, L)} is at your back.`, zh: `${windName(ask.windFrom, L)}在背後推著你。` }[L]
       : { ko: `${windName(ask.windFrom, L)}이 옆에서 불어요.`, en: `The ${windName(ask.windFrom, L)} blows from the side.`, zh: `${windName(ask.windFrom, L)}從側面吹來。` }[L];
   const night = !ask.night ? '' : r.c.lit === 'all'
-    ? { ko: ' 전 구간 가로등이 있어요.', en: ' Streetlights the whole way.', zh: ' 全程有路燈。' }[L]
-    : ' ' + (r.c.dark ? r.c.dark[L] : '') + { ko: '.', en: '.', zh: '。' }[L];
+    ? { ko: '전 구간 가로등이 있어요.', en: 'Streetlights the whole way.', zh: '全程有路燈。' }[L]
+    : (r.c.dark ? r.c.dark[L] : '') + { ko: '.', en: '.', zh: '。' }[L];
   const body = {
     ko: `${from}에 짐을 맡기고 ${dir}쪽으로 ${r.c.km}km 달려요. 가는 길: ${via}. 도착하면 ${to}에서 샤워해요.`,
     en: `Leave your bag at ${from} and run ${dir} for ${r.c.km} km past ${via}. Shower at ${to}.`,
     zh: `把行李寄存在${from}，向${dir}跑${r.c.km}公里，經過${via}，在${to}洗澡。`
   }[L];
-  const text = `${body} ${wind}${night}`;
-  return L === 'zh' ? text.replace(/ +/g, '') : text;
+  // 중국어는 문장 사이를 띄우지 않아요 (한국어 이름 안의 띄어쓰기는 그대로)
+  return [body, wind, night].filter(Boolean).join(L === 'zh' ? '' : ' ');
 }
 
 // ── 지도 ──────────────────────────────────────────────
@@ -129,12 +134,23 @@ function mapSvg(area, stations, r, ask) {
   const arrows = ask.windMs < 2 ? '' : [110, 200, 290].map((x, i) =>
     `<g transform="translate(${x} ${arrowY + (i % 2 ? 14 : 0)}) rotate(${toward - 90})"><path d="M-16 0 H16 M9 -6 L16 0 L9 6" /></g>`).join('');
   const L = ask.lang;
-  // 출발·도착 이름이 겹치지 않게 두 줄로 나눠 적어요 (출발은 가까운 줄, 도착은 먼 줄)
-  const label = (s, cls, row) => {
-    const y = top ? s.y + 22 + row * 18 : s.y - 14 - row * 18;
+  // 출발 이름표를 먼저 달고, 도착 이름표는 출발 이름표와 겹치지 않을 때까지 바깥쪽(바다 반대쪽)으로 밀어요.
+  // 영어·중국어일 때는 이름 아래에 한국어 이름을 작게 한 줄 더 적어요.
+  const two = L !== 'ko';
+  const textW = (t, size) => [...t].reduce((w, ch) => w + (/[\u0000-\u024f]/.test(ch) ? size * 0.58 : size), 0);
+  const placed = [];
+  const label = (s, cls) => {
     const anchor = s.x < 90 ? 'start' : s.x > 250 ? 'end' : 'middle';
     const x = anchor === 'start' ? Math.max(4, s.x - 10) : anchor === 'end' ? Math.min(336, s.x + 10) : s.x;
-    return `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${esc(s.name[L])}</text>`;
+    const w = Math.max(textW(s.name[L], 12), two ? textW(s.name.ko, 10) : 0);
+    const x1 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    const h = two ? 24 : 12; // 첫 줄 위 10px ~ 마지막 줄 아래 2px
+    let y = top ? s.y + 22 : s.y - 14 - (two ? 12 : 0);
+    const boxAt = yy => ({ x1, x2: x1 + w, y1: yy - 10, y2: yy - 10 + h });
+    const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+    while (placed.some(b => hit(boxAt(y), b))) y += top ? 4 : -4;
+    placed.push(boxAt(y));
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${esc(s.name[L])}${two ? `<tspan x="${x}" dy="12" class="rt-ko">${esc(s.name.ko)}</tspan>` : ''}</text>`;
   };
   return `<svg viewBox="0 0 340 200" role="img" aria-label="코스 지도: ${esc(r.from.name.ko)}에서 ${esc(r.to.name.ko)}까지 ${dirName(r.run, 'ko')}쪽으로 ${r.c.km}km">
     <rect width="340" height="200" fill="#2b4a3a"/>
@@ -145,7 +161,7 @@ function mapSvg(area, stations, r, ask) {
     <polyline points="${line}" fill="none" stroke="#f2a57e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="${r.from.x}" cy="${r.from.y}" r="8" fill="#fff"/><circle cx="${r.from.x}" cy="${r.from.y}" r="3.5" fill="#17252b"/>
     <circle cx="${r.to.x}" cy="${r.to.y}" r="8" fill="#f2a57e"/><circle cx="${r.to.x}" cy="${r.to.y}" r="3.5" fill="#17252b"/>
-    ${label(r.from, 'rt-lbl', 0)}${label(r.to, 'rt-lbl end', 1)}
+    ${label(r.from, 'rt-lbl')}${label(r.to, 'rt-lbl end')}
     <text x="10" y="${top ? 16 : 192}" class="rt-sea">${top ? '바다 · 위쪽이 북쪽' : '위쪽이 북쪽 · 바다는 아래'} · 예시 지도</text>
   </svg>`;
 }

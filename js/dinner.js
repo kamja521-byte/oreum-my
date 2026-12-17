@@ -2,6 +2,8 @@
 // 도착 스테이션, 달리기 끝나는 시각, 먹고 싶은 것, 쓸 시간, 인원, 메뉴판 언어를 고르면
 // 샤워 → 저녁 → 카페·시장으로 걸어서 이어지는 일정을 지도와 함께 보여 줘요.
 
+import { withKo } from './routes.js';
+
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -80,9 +82,10 @@ function reasons(v, ask, idx) {
 function guide(station, plan, ask) {
   const L = ask.lang === 'ko' ? 'ko' : ask.lang;
   const [a, b] = plan.stops;
-  const n = s => s.p.name[L], m = s => s.p.menu[L];
-  if (L === 'en') return `Shower at ${station.name.en}, then walk ${a.walk} min to ${n(a)} for ${m(a)}.` + (b ? ` After that, walk ${b.walk} min to ${n(b)} for ${m(b)}.` : '');
-  if (L === 'zh') return `在${station.name.zh}洗完澡後，步行${a.walk}分鐘到${n(a)}，可以吃${m(a)}。` + (b ? `之後步行${b.walk}分鐘到${n(b)}，嘗嘗${m(b)}。` : '');
+  // 영어·중국어에서는 가게 이름과 메뉴 뒤에 한국어를 함께 적어 간판을 찾고 그대로 주문할 수 있게 해요
+  const n = s => withKo(s.p.name, L), m = s => withKo(s.p.menu, L);
+  if (L === 'en') return `Shower at ${withKo(station.name, L)}, then walk ${a.walk} min to ${n(a)} for ${m(a)}.` + (b ? ` After that, walk ${b.walk} min to ${n(b)} for ${m(b)}.` : '');
+  if (L === 'zh') return `在${withKo(station.name, L)}洗完澡後，步行${a.walk}分鐘到${n(a)}，可以吃${m(a)}。` + (b ? `之後步行${b.walk}分鐘到${n(b)}，嘗嘗${m(b)}。` : '');
   return `${station.name.ko}에서 샤워하고 ${a.walk}분 걸어 ${n(a)}에 가요(대표 메뉴: ${m(a)}).` + (b ? ` 그다음 ${b.walk}분 걸어 ${n(b)}에 가요(대표 메뉴: ${m(b)}).` : '');
 }
 
@@ -110,12 +113,18 @@ function mapSvg(area, station, places, plan, ask) {
   const placed = [];
   const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
   const pins = pts.map(p => ({ x1: p.x - 9 * k, x2: p.x + 9 * k, y1: p.y - 9 * k, y2: p.y + 9 * k }));
-  const lbl = (p, text, cls) => {
-    const half = text.length * (/[a-z]/i.test(text) ? 3.4 : 6) * k;
-    const box = dy => ({ x1: p.x - half, x2: p.x + half, y1: p.y + dy - 11 * k, y2: p.y + dy + 2 * k });
-    const dy = [22 * k, -14 * k, 36 * k, -28 * k].find(d => ![...placed, ...pins].some(b => hit(box(d), b))) ?? 22 * k;
+  // 영어·중국어일 때는 이름 아래에 한국어 이름을 작게 한 줄 더 적어요
+  const two = L !== 'ko';
+  const lbl = (p, name, cls) => {
+    const text = name[L];
+    const wide = Math.max(text.length * (/[a-z]/i.test(text) ? 3.4 : 6), two ? name.ko.length * 5 : 0);
+    const half = wide * k;
+    const box = dy => ({ x1: p.x - half, x2: p.x + half, y1: p.y + dy - 11 * k, y2: p.y + dy + (two ? 14 : 2) * k });
+    const tries = two ? [22, -26, 50, -54] : [22, -14, 36, -28];
+    const dy = tries.map(d => d * k).find(d => ![...placed, ...pins].some(b => hit(box(d), b))) ?? 22 * k;
     placed.push(box(dy));
-    return `<text x="${p.x}" y="${p.y + dy}" text-anchor="middle" class="${cls}" style="font-size:${(12 * k).toFixed(2)}px;stroke-width:${(3 * k).toFixed(2)}px">${esc(text)}</text>`;
+    const ko = two ? `<tspan x="${p.x}" dy="${(12 * k).toFixed(2)}" class="rt-ko" style="font-size:${(10 * k).toFixed(2)}px">${esc(name.ko)}</tspan>` : '';
+    return `<text x="${p.x}" y="${p.y + dy}" text-anchor="middle" class="${cls}" style="font-size:${(12 * k).toFixed(2)}px;stroke-width:${(3 * k).toFixed(2)}px">${esc(text)}${ko}</text>`;
   };
   return `<svg viewBox="${vb.join(' ')}" role="img" aria-label="저녁 일정 지도: ${esc(station.name.ko)}에서 ${plan.stops.map(s => esc(s.p.name.ko)).join(', ')}까지 걸어서">
     <rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#2b4a3a"/>
@@ -125,8 +134,8 @@ function mapSvg(area, station, places, plan, ask) {
     <polyline points="${line}" fill="none" stroke="#f2a57e" stroke-width="${4 * k}" stroke-dasharray="${6 * k} ${5 * k}" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="${station.x}" cy="${station.y}" r="${9 * k}" fill="#fff"/><text x="${station.x}" y="${station.y + 4 * k}" text-anchor="middle" style="font-size:${(11 * k).toFixed(2)}px">🚿</text>
     ${plan.stops.map((s, i) => `<circle cx="${s.p.x}" cy="${s.p.y}" r="${9 * k}" fill="#f2a57e"/><text x="${s.p.x}" y="${s.p.y + 4 * k}" text-anchor="middle" style="font-size:${(11 * k).toFixed(2)}px;font-weight:800" fill="#17252b">${i + 1}</text>`).join('')}
-    ${lbl(station, station.name[L], 'rt-lbl')}
-    ${plan.stops.map(s => lbl(s.p, s.p.name[L], 'rt-lbl end')).join('')}
+    ${lbl(station, station.name, 'rt-lbl')}
+    ${plan.stops.map(s => lbl(s.p, s.p.name, 'rt-lbl end')).join('')}
   </svg>`;
 }
 
