@@ -321,6 +321,36 @@
   .toast.show { opacity: 1; transform: translateX(-50%); }
   .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 14px; }
   .dark .note { color: #8fa1a7; }
+
+  /* 오름 고르기 */
+  .ofilter { margin-top: 14px; }
+  .ofilter .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .ofilter .row > b { font-size: 12.5px; color: var(--muted); width: 44px; flex: none; }
+  .fchip { font-size: 13px; padding: 6px 11px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  .fchip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 700; }
+  .fchip:focus-visible { outline: 2px solid var(--orange-deep); outline-offset: 2px; }
+  .ores-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; font-size: 14px; }
+  .ores-head button { font-size: 13px; color: var(--orange-deep); font-weight: 700; }
+  .ore { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; }
+  .ore summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+  .ore summary::-webkit-details-marker { display: none; }
+  .ore summary:focus-visible { outline: 2px solid var(--orange-deep); outline-offset: -2px; border-radius: var(--radius); }
+  .ore .grow { flex: 1; min-width: 0; }
+  .ore strong { font-size: 16px; }
+  .ore .meta { font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
+  .ore .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ore .tags span { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--sand); color: var(--ink); }
+  .ore .chev { transition: transform .2s; color: var(--muted); }
+  .ore[open] .chev { transform: rotate(90deg); }
+  .ore .body { padding: 0 16px 16px 68px; font-size: 14px; }
+  .ore .body p { margin: 0 0 8px; }
+  .ore .body .rain { font-size: 13px; color: var(--muted); }
+  .lvl { font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: 2px; }
+  .lvl.easy { background: #e2efe6; color: var(--green); }
+  .lvl.mid { background: #f8e6dd; color: var(--orange-deep); }
+  .lvl.hard { background: #f3d9d5; color: #9b2c1f; }
+  .ores-empty { text-align: center; color: var(--muted); padding: 28px 10px; }
+  @media (max-width: 720px) { .ore .body { padding-left: 16px; } }
 </style>
 </head>
 <body>
@@ -333,6 +363,7 @@
       <a href="#course" data-tabkey="course"><span class="n">1</span>코스</a>
       <a href="#stations" data-tabkey="station"><span class="n">2</span>스테이션</a>
       <a href="#chat" data-tabkey="plan"><span class="n">3</span>다음 일정</a>
+      <a href="#oreums" data-tabkey="oreum">오름</a>
     </nav>
     <button class="lang-btn" id="langBtn" aria-label="언어 바꾸기">🌐 한국어</button>
     <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="siteNav">☰</button>
@@ -392,6 +423,11 @@
       </div>
 
       <div class="card" style="margin-top:14px">
+        <button class="list-item" data-go="oreums">
+          <div class="icon-circle">⛰️</div>
+          <div class="grow"><strong>달리기 대신 오름 걷기</strong><span class="s" id="homeOreumCount">지역, 시간, 동행, 날씨로 골라 보기</span></div>
+          <span class="chev">›</span>
+        </button>
         <button class="list-item" data-go="ticket">
           <div class="icon-circle">🎫</div>
           <div class="grow"><strong>내 런 패스 · 용두암 바람카페</strong><span class="s">오늘 17:45 · 가방 보관, 샤워, 음료</span></div>
@@ -536,7 +572,7 @@
       <p class="sub">샤워와 사물함 남은 자리를 바로 볼 수 있어요</p>
       <div class="seg light" id="actSeg" style="margin-top:12px">
         <button class="on">러닝</button>
-        <button>걷기·오름</button>
+        <button data-go="oreums">걷기·오름</button>
         <button>자전거·바다</button>
       </div>
 
@@ -693,6 +729,22 @@
       <p class="note">카드를 받은 친구가 다시 '일정 만들기'로 들어오며 한 바퀴가 이어져요</p>
     </section>
 
+    <!-- 오름 고르기 (data/oreums.json) -->
+    <section class="screen" data-screen="oreums" data-title="오름 고르기" data-tab="oreum">
+      <p class="label" id="oreLabel">제주 오름</p>
+      <h2 class="title">오늘 걸을 오름 고르기</h2>
+      <p class="sub">지역, 난이도, 함께 가는 사람, 분위기로 골라 보세요. 누르면 소개가 펼쳐져요.</p>
+
+      <div class="ofilter" id="oreFilter" aria-label="오름 조건"></div>
+
+      <div class="ores-head">
+        <span id="oreCount" aria-live="polite">불러오는 중…</span>
+        <button id="oreReset" hidden>조건 지우기</button>
+      </div>
+      <div id="oreList"></div>
+      <p class="note">오르는 시간은 꼭대기까지 편도 기준이에요. 시간과 통제 정보는 참고용이니, 가기 전에 현지 안내를 확인해 주세요.</p>
+    </section>
+
   </div>
 </main>
 
@@ -703,7 +755,7 @@
     <a href="report.html">설문 리포트</a>
     <a href="https://github.com/kamja521-byte/oreum-my/blob/main/docs/화면목록.md">화면 목록</a>
     <a href="https://github.com/kamja521-byte/oreum-my">GitHub</a>
-    <span class="fine">웹사이트 시안 · 날씨, 가게, 예약 정보는 모두 예시예요. 메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요.</span>
+    <span class="fine">웹사이트 시안 · 날씨, 가게, 예약 정보는 모두 예시예요. 메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요. 오름 목록은 data/oreums.json에서 불러와요.</span>
   </div>
 </footer>
 
@@ -858,6 +910,95 @@
       if (!inFinder && rnd() > .52) out += `<rect x="${x}" y="${y}" width="1" height="1" fill="#17252b"/>`;
     }
     svg.innerHTML = out + finder(0, 0) + finder(18, 0) + finder(0, 18);
+  })();
+
+  // 오름 고르기: data/oreums.json을 읽어 조건에 맞는 오름을 보여 줘요
+  (function oreums() {
+    const filterBox = document.getElementById('oreFilter');
+    const list = document.getElementById('oreList');
+    const count = document.getElementById('oreCount');
+    const reset = document.getElementById('oreReset');
+    const lvlClass = { '쉬움': 'easy', '보통': 'mid', '어려움': 'hard' };
+    const groups = [
+      { key: 'region', label: '지역', values: ['동', '서', '남', '북', '중산간'] },
+      { key: 'difficulty', label: '난이도', values: ['쉬움', '보통', '어려움'] },
+      { key: 'companions', label: '동행', values: ['혼자', '커플', '가족', '친구'] },
+      { key: 'moods', label: '분위기', values: [] },
+      { key: 'rain', label: '날씨', values: ['비 와도 OK'] }
+    ];
+    const picked = {};
+    let data = [];
+
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function drawFilters() {
+      filterBox.innerHTML = groups.map(g => `<div class="row" role="group" aria-label="${g.label}"><b>${g.label}</b>` +
+        g.values.map(v => `<button class="fchip" data-k="${g.key}" data-v="${esc(v)}" aria-pressed="${picked[g.key] === v}">${esc(v)}</button>`).join('') +
+        '</div>').join('');
+    }
+
+    function match(o) {
+      return Object.entries(picked).every(([k, v]) => {
+        if (k === 'rain') return o.rainyDayOk;
+        const field = o[k];
+        return Array.isArray(field) ? field.includes(v) : field === v;
+      });
+    }
+
+    function drawList() {
+      const shown = data.filter(match);
+      count.textContent = `${shown.length}곳 / 전체 ${data.length}곳`;
+      reset.hidden = !Object.keys(picked).length;
+      if (!shown.length) {
+        list.innerHTML = '<p class="ores-empty">조건에 맞는 오름이 없어요. 조건을 하나 빼 보세요.</p>';
+        return;
+      }
+      list.innerHTML = shown.map(o => `
+        <details class="ore">
+          <summary>
+            <div class="icon-circle">${o.rainyDayOk ? '☂️' : '⛰️'}</div>
+            <div class="grow">
+              <strong>${esc(o.name)}</strong><span class="lvl ${lvlClass[o.difficulty] || ''}">${esc(o.difficulty)}</span>
+              <div class="meta">${esc(o.region)} · 오르는 데 ${o.climbMinutes}분 · ${o.companions.map(esc).join(', ')}</div>
+              <div class="tags">${o.moods.map(m => `<span>#${esc(m)}</span>`).join('')}</div>
+            </div>
+            <span class="chev" aria-hidden="true">›</span>
+          </summary>
+          <div class="body">
+            <p>${esc(o.intro)}</p>
+            <p class="rain">${o.rainyDayOk ? '☂️ 비 오는 날도 가능' : '☀️ 맑은 날 추천'} · ${esc(o.rainyNote)}</p>
+          </div>
+        </details>`).join('');
+    }
+
+    filterBox.addEventListener('click', e => {
+      const b = e.target.closest('.fchip'); if (!b) return;
+      const { k, v } = b.dataset;
+      if (picked[k] === v) delete picked[k]; else picked[k] = v;
+      filterBox.querySelectorAll(`.fchip[data-k="${k}"]`).forEach(x => x.setAttribute('aria-pressed', String(picked[k] === x.dataset.v)));
+      drawList();
+    });
+    reset.addEventListener('click', () => {
+      Object.keys(picked).forEach(k => delete picked[k]);
+      drawFilters(); drawList();
+    });
+
+    fetch('data/oreums.json')
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(json => {
+        data = json;
+        // 분위기 태그는 많이 나온 순서로 8개만 보여 줘요
+        const freq = {};
+        data.forEach(o => o.moods.forEach(m => freq[m] = (freq[m] || 0) + 1));
+        groups.find(g => g.key === 'moods').values = Object.keys(freq).sort((a, b) => freq[b] - freq[a]).slice(0, 8);
+        document.getElementById('oreLabel').textContent = `제주 오름 · ${data.length}곳`;
+        document.getElementById('homeOreumCount').textContent = `오름 ${data.length}곳 · 지역, 시간, 동행, 날씨로 골라 보기`;
+        drawFilters(); drawList();
+      })
+      .catch(() => {
+        count.textContent = '';
+        list.innerHTML = '<p class="ores-empty">오름 목록을 불러오지 못했어요. 파일을 바로 열었다면 웹 서버(GitHub Pages나 python -m http.server)로 열어 주세요.</p>';
+      });
   })();
 
   render(location.hash.slice(1));
