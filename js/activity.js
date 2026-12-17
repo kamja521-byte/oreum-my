@@ -38,7 +38,8 @@ function candidates(D, ask) {
       id: 'run-' + c.id, area: ask.area, kind: 'run', icon: '🏃', name: `${from.name.ko} → ${to.name.ko} 편도 달리기`,
       from: from.id, station: to.id, moveMin: 0, minutes: 0, km: c.km, stroller: false,
       slope: c.upM > 20 ? `오르막 ${c.upM}m` : '거의 평지', rainOk: c.rainOk, exposed: c.exposed, kidMinAge: 8,
-      gear: ['shoes'], intro: `${c.via.ko}을(를) 지나 바람을 등지고 달려요.`, course: c
+      gear: ['shoes'], intro: `${c.via.ko}을(를) 지나 바람을 등지고 달려요.`, course: c,
+      image: A.rules.runImage // 편도 코스는 그림이 따로 없어 달리기 기본 그림을 써요
     });
   }
   return out;
@@ -252,6 +253,7 @@ function init(D) {
     const strollerTxt = p.stroller === true ? '○ 끝까지' : p.stroller === 'partial' ? '△ 일부' : '× 못 가요';
     const main = `
       <div class="rt-main">
+        ${p.image ? `<img class="ac-img" src="${esc(p.image)}" alt="${esc(p.name)} 그림" width="501" height="501">` : ''}
         <p class="label">${pickIdx === 0 ? '오늘 이렇게 해 보세요' : '다른 활동'} · ${KIND[p.kind]}</p>
         <h3 class="rt-title">${p.icon} ${esc(p.name)}</h3>
         <p class="ac-intro">${esc(p.intro)}</p>
@@ -279,7 +281,7 @@ function init(D) {
     const list = others.length ? `
       <p class="pick-head">이런 활동도 맞아요</p>
       <ol class="picks">${others.map(([a, i]) => `
-        <li class="pick"><span class="rank">${i + 1}</span><div class="grow">
+        <li class="pick"><span class="rank">${i + 1}</span>${a.image ? `<img class="ac-thumb" src="${esc(a.image)}" alt="" width="72" height="72" loading="lazy">` : `<span class="ac-thumb none" aria-hidden="true">${a.icon}</span>`}<div class="grow">
           <strong>${a.icon} ${esc(a.name)}</strong>
           <p class="meta">${KIND[a.kind]} · 샤워까지 ${dur(a.total)} · ${esc(D.st[a.station].name.ko)}${a.fam ? ' · 가족 샤워실' : ''} · ${won(a.sum)}</p>
           <p class="intro">${esc(a.intro)}</p>
