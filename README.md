@@ -78,9 +78,20 @@ oreum-my/
 ├── report.xlsx       # 문항별 집계 엑셀
 ├── report.docx       # Word 보고서
 ├── 오름소개.txt      # 제주 오름 6곳 소개
+├── config.example.js # 키 설정 예시 (키 자리는 비어 있음, 복사해서 config.js로 씀)
 ├── .gitignore        # Git이 기록하지 않을 파일 목록
 └── README.md
 ```
+
+### 키 설정
+
+지금은 `data/`의 예시 JSON만 읽어서 키 없이 모든 화면이 돌아가요. 날씨, 지도, AI 대화, 결제를 실제 서비스에 붙일 때는 아래처럼 해요.
+
+1. `config.example.js`를 복사해서 `config.js`로 저장해요.
+2. `config.js`의 빈칸에 키나 서버 주소를 넣어요.
+3. `config.js`는 `.gitignore`에 들어 있어서 GitHub에 올라가지 않아요.
+
+웹사이트에 올린 `config.js`는 방문자의 브라우저가 그대로 읽어요. 그래서 도메인 제한을 건 지도 키나 결제 클라이언트 키처럼 브라우저에 둬도 되는 값만 넣어요. AI 키, 기상청 서비스 키, 결제 시크릿 키는 서버에 두고, 여기에는 서버 주소만 적어요.
 
 ## 개발일지
 
