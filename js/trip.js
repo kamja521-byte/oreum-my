@@ -2,7 +2,7 @@
 // 캐리어 맡기기 → 바람 등지고 달리기 → 도착 스테이션에서 캐리어 받고 샤워 → 공항까지 시간표와 비용을 만들어요.
 // 코스는 편도 코스 찾기(js/routes.js)의 findRoutes를 그대로 써요.
 
-import { findRoutes, windFromDeg, LEVELS } from './routes.js';
+import { findRoutes, windFromDeg, LEVELS, DEFAULT_RULES, weatherState } from './routes.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -36,7 +36,8 @@ function schedule(r, mode, ask, trip) {
 export function makePlan(stations, courses, trip, ask) {
   const kms = [ask.km, ...LEVELS.map(([km]) => km).filter(k => k < ask.km).reverse()];
   for (const km of kms) {
-    const routes = findRoutes(stations, courses, { area: ask.area, km, night: false, lang: 'ko', windFrom: ask.windFrom, windMs: ask.windMs });
+    // 비·센 바람이면 findRoutes가 미끄럽지 않고 덜 트인 길을, 한 단계 짧은 거리로 골라요
+    const routes = findRoutes(stations, courses, { area: ask.area, km, night: false, lang: 'ko', windFrom: ask.windFrom, windMs: ask.windMs, rain: ask.rain, rules: ask.rules });
     for (const mode of ['bus', 'taxi']) {
       const fit = routes.map(r => schedule(r, mode, ask, trip)).find(s => s.ok);
       if (fit) return { ...fit, km, shortened: km !== ask.km };
@@ -52,11 +53,15 @@ function chipRow(key, label, values, current) {
     '</div>';
 }
 
-function init({ areas, stations }, courses, trip, weather) {
+function init({ areas, stations }, courses, trip, weather, rules) {
+  const todayMs = weather ? weather.windMs : 5;
+  const todayRain = weather ? weather.rainChance >= rules.rainChance : false;
   const ask = {
     area: 'aewol', checkout: 600, flight: 1140, flightType: 'domestic', km: 8, shoes: true,
-    windFrom: weather ? windFromDeg(weather.windDir) : 270, windMs: weather ? weather.windMs : 5
+    windFrom: weather ? windFromDeg(weather.windDir) : 270, windMs: todayMs, sky: 'today', rain: todayRain, rules
   };
+  const SKY_OPTS = [['today', weather ? `오늘 예보 (${weather.sky} · 비 ${weather.rainChance}% · 바람 ${todayMs}m/s)` : '오늘 예보'],
+    ['rain', '☂️ 비'], ['strong', `💨 센 바람 ${rules.windStrong + 2}m/s`], ['storm', `🌪️ 강풍 ${rules.windStop + 1}m/s`]];
 
   function drawForm() {
     $('tpForm').innerHTML =
@@ -65,13 +70,19 @@ function init({ areas, stations }, courses, trip, weather) {
       chipRow('flight', '비행기', [[840, '14:00'], [960, '16:00'], [1080, '18:00'], [1140, '19:00'], [1260, '21:00']], ask.flight) +
       chipRow('flightType', '노선', [['domestic', '국내선'], ['international', '국제선']], ask.flightType) +
       chipRow('km', '달릴 거리', LEVELS.map(([km, name]) => [km, `${name} ${km}km`]), ask.km) +
-      chipRow('shoes', '러닝화', [[false, '챙겨 왔어요'], [true, '빌릴래요']], ask.shoes);
+      chipRow('shoes', '러닝화', [[false, '챙겨 왔어요'], [true, '빌릴래요']], ask.shoes) +
+      chipRow('sky', '그날 날씨', SKY_OPTS, ask.sky);
   }
 
   $('tpForm').addEventListener('click', e => {
     const b = e.target.closest('.fchip'); if (!b) return;
     const { k, v } = b.dataset;
     if (k === 'shoes') ask.shoes = v === 'true';
+    else if (k === 'sky') {
+      ask.sky = v;
+      ask.rain = v === 'rain' || (v === 'today' && todayRain);
+      ask.windMs = v === 'strong' ? rules.windStrong + 2 : v === 'storm' ? rules.windStop + 1 : todayMs;
+    }
     else if (['checkout', 'flight', 'km'].includes(k)) ask[k] = Number(v);
     else ask[k] = v;
     drawForm(); drawPlan();
@@ -118,14 +129,19 @@ function init({ areas, stations }, courses, trip, weather) {
     const total = costs.reduce((s, c) => s + c[1], 0);
 
     const notes = [];
-    if (r.c.km < ask.km - 1.5) notes.push({ ok: false, t: `${ask.km}km는 시간이 모자라 ${r.c.km}km 코스로 줄였어요` });
+    const W = weatherState(ask);
+    if (W.rain) notes.push({ ok: false, t: '비 예보라 미끄럽지 않은 포장길로 골랐어요. 젖은 러닝복은 비닐에 싸서 캐리어에 넣어요' });
+    if (W.strong && !W.stop) notes.push({ ok: false, t: `바람이 ${ask.windMs}m/s로 세서 탁 트이지 않은 길을 먼저 골랐어요` });
+    if (r.c.km < ask.km - 1.5) notes.push({ ok: false, t: W.rain || W.strong ? `${W.rain ? '비' : '센 바람'} 때문에 ${ask.km}km 대신 ${r.c.km}km 코스로 줄였어요` : `${ask.km}km는 시간이 모자라 ${r.c.km}km 코스로 줄였어요` });
     if (p.mode === 'taxi') notes.push({ ok: false, t: `버스로는 빠듯해서 택시로 바꿨어요 (버스 ${trip.toAirport[r.to.id].busMin}분 → 택시 ${p.ride}분)` });
     if (p.spare < 20) notes.push({ ok: false, t: `공항에 여유 ${p.spare}분 남기고 도착해요. 빠듯하니 샤워를 서둘러 주세요` });
     if (p.waited > 0) notes.push({ ok: false, t: `${r.from.name.ko}는 ${hm(p.dropOff)}에 문을 열어요` });
     notes.push({ ok: true, t: '캐리어는 출발 스테이션에 맡기면 도착 스테이션에서 받아요. 들고 달릴 필요가 없어요' });
-    if (r.c.km >= ask.km - 1.5 && ask.km < 8 && p.spare >= 120) notes.push({ ok: true, t: '시간이 넉넉해요. 더 길게 달려도 돼요' });
+    if (!W.rain && !W.strong && r.c.km >= ask.km - 1.5 && ask.km < 8 && p.spare >= 120) notes.push({ ok: true, t: '시간이 넉넉해요. 더 길게 달려도 돼요' });
 
-    out.innerHTML = `
+    // 강풍이면 달리기는 권하지 않고, 짐 보관과 샤워만 쓰는 길도 알려 줘요
+    const alert = W.stop ? `<p class="rt-alert">🌪️ 바람이 ${ask.windMs}m/s로 아주 세요(${rules.windStop}m/s 이상). 마지막 날 해안 달리기는 권하지 않아요. 아래는 꼭 달릴 때의 가장 짧은 계획이에요. 달리지 않는다면 ${esc(r.to.name.ko)}에 캐리어만 맡기고 근처에서 쉬다가 같은 시각에 공항으로 가면 돼요. 비행기가 늦어지거나 결항될 수 있으니 항공사 안내도 확인해요.</p>` : '';
+    out.innerHTML = `${alert}
       <div class="rt-main">
         <p class="label">체크아웃 ${hm(ask.checkout)} → 비행기 ${hm(ask.flight)} · ${p.mode === 'bus' ? '버스' : '택시'} 이동</p>
         <h3 class="rt-title">${esc(r.from.name.ko)} → ${esc(r.to.name.ko)}</h3>
@@ -153,8 +169,8 @@ function init({ areas, stations }, courses, trip, weather) {
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 
-Promise.all([getJSON('data/stations.json'), getJSON('data/courses.json'), getJSON('data/trip.json'), getJSON('data/weather.json').catch(() => null)])
-  .then(([st, co, trip, w]) => init(st, co.courses, trip, w))
+Promise.all([getJSON('data/stations.json'), getJSON('data/courses.json'), getJSON('data/trip.json'), getJSON('data/weather.json').catch(() => null), getJSON('data/weather_rules.json').catch(() => DEFAULT_RULES)])
+  .then(([st, co, trip, w, rules]) => init(st, co.courses, trip, w, rules))
   .catch(() => {
     $('tpResult').innerHTML = '<p class="ores-empty">계획에 필요한 정보를 불러오지 못했어요. 파일을 바로 열었다면 웹 서버(GitHub Pages나 python -m http.server)로 열어 주세요.</p>';
   });

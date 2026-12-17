@@ -30,9 +30,26 @@ export const heading = (p, q) => ((Math.atan2(q.x - p.x, -(q.y - p.y)) * 180 / M
 export const LEVELS = [[2.5, '짧게'], [4, '보통'], [8, '길게']];
 const TARGET_PACE = { 2.5: 7.0, 4: 6.5, 8: 6.0 };
 
-// ask = { area, km(2.5|4|8), night(bool), lang('ko'|'en'|'zh'), windFrom(°), windMs }
+// ── 비·강풍 ───────────────────────────────────────────
+// 기준은 data/weather_rules.json에 있어요. 파일을 못 읽으면 이 값을 써요.
+export const DEFAULT_RULES = { rainChance: 60, windStrong: 8, windStop: 14, rainPaceSlowerMin: 0.3 };
+export function weatherState(ask) {
+  const R = ask.rules || DEFAULT_RULES;
+  return { R, rain: !!ask.rain, strong: ask.windMs >= R.windStrong, stop: ask.windMs >= R.windStop };
+}
+// 비가 오거나 바람이 세면 고른 단계보다 한 단계 짧은 거리를 기준으로 골라요
+export function targetKm(ask) {
+  const w = weatherState(ask);
+  if (!w.rain && !w.strong) return ask.km;
+  const kms = LEVELS.map(([km]) => km), i = kms.indexOf(ask.km);
+  return i > 0 ? kms[i - 1] : ask.km;
+}
+
+// ask = { area, km(2.5|4|8), night(bool), lang('ko'|'en'|'zh'), windFrom(°), windMs, rain(bool), rules }
 export function findRoutes(stations, courses, ask) {
   const st = Object.fromEntries(stations.map(s => [s.id, s]));
+  const W = weatherState(ask);
+  const target = targetKm(ask);
   const toward = (ask.windFrom + 180) % 360; // 바람이 불어 가는 쪽
   const calm = ask.windMs < 2;
   const windW = Math.min(ask.windMs / 5, 1.6);
@@ -48,7 +65,7 @@ export function findRoutes(stations, courses, ask) {
     const run = heading(dir.from, dir.to);
     const tail = tailOf(dir);
 
-    let score = -Math.abs(c.km - ask.km) * 1.0;
+    let score = -Math.abs(c.km - target) * 1.0;
     if (!calm) score += tail * 3 * windW;
     if (ask.night) score += c.lit === 'all' ? 2 : -2.5;
     if (c.sidewalk === 'partial') score -= ask.night ? 2.5 : 1.5;
@@ -56,16 +73,22 @@ export function findRoutes(stations, courses, ask) {
       if (dir.to.langs.includes(ask.lang)) score += 1;
       if (dir.from.langs.includes(ask.lang)) score += 0.5;
     }
+    // 비: 미끄러운 흙길·돌길은 피하고, 센 바람: 탁 트인 해안도로·옆바람·끊기는 인도를 피해요
+    if (W.rain && !c.rainOk) score -= 5;
+    if (W.strong && c.exposed) score -= W.stop ? 5 : 3;
+    if (W.strong && tail < 0.3) score -= 2;
+    if (W.strong && c.sidewalk === 'partial') score -= 1.5;
 
     // 예상 시간: 체력별 페이스 + 오르막 10m당 30초, 센 뒷바람이면 조금 빨라요
     let pace = TARGET_PACE[ask.km] || 6.5;
     if (!calm && tail > 0.5 && ask.windMs >= 4) pace -= 0.15;
+    if (W.rain) pace += W.R.rainPaceSlowerMin; // 비 오면 조금 천천히
     const minutes = Math.round(c.km * pace + c.upM / 10 * 0.5);
 
     return { c, from: dir.from, to: dir.to, pts: dir.pts, run, tail, score, minutes };
   });
 
-  scored.sort((a, b) => b.score - a.score || Math.abs(a.c.km - ask.km) - Math.abs(b.c.km - ask.km));
+  scored.sort((a, b) => b.score - a.score || Math.abs(a.c.km - target) - Math.abs(b.c.km - target));
   return scored.slice(0, 3);
 }
 
@@ -74,15 +97,23 @@ function reasons(r, ask) {
   const out = [];
   const wk = windName(ask.windFrom, 'ko');
   if (ask.windMs < 2) out.push({ ok: true, t: '바람이 약해서 어느 쪽으로 달려도 괜찮아요' });
-  else if (r.tail >= 0.7) out.push({ ok: true, t: `${wk} ${ask.windMs}m/s가 등을 밀어 줘요 (뒷바람)` });
+  else if (r.tail >= 0.7) out.push(weatherState(ask).strong
+    ? { ok: false, t: `${wk} ${ask.windMs}m/s가 등 뒤에서 세게 불어요. 속도가 붙지 않게 조절해요` }
+    : { ok: true, t: `${wk} ${ask.windMs}m/s가 등을 밀어 줘요 (뒷바람)` });
   else if (r.tail >= 0.3) out.push({ ok: true, t: `${wk}이 비스듬히 뒤에서 불어요` });
   else out.push({ ok: false, t: `${wk}이 옆에서 불어요. 바람이 약한 날 더 좋아요` });
 
-  const diff = r.c.km - ask.km;
-  out.push({ ok: Math.abs(diff) <= 1.5, t: Math.abs(diff) <= 1.5 ? `원하는 ${ask.km}km에 가까운 ${r.c.km}km예요` : `원하는 ${ask.km}km보다 ${diff > 0 ? '길어요' : '짧아요'} (${r.c.km}km)` });
+  const W = weatherState(ask), target = targetKm(ask);
+  if (target !== ask.km) out.push({ ok: true, t: `${W.rain ? '비' : '센 바람'} 때문에 한 단계 짧은 ${target}km 기준으로 골랐어요` });
+  const diff = r.c.km - target;
+  out.push({ ok: Math.abs(diff) <= 1.5, t: Math.abs(diff) <= 1.5 ? `${target === ask.km ? '원하는' : '줄인'} ${target}km에 가까운 ${r.c.km}km예요` : `${target === ask.km ? '원하는' : '줄인'} ${target}km보다 ${diff > 0 ? '길어요' : '짧아요'} (${r.c.km}km)` });
+  const safer = (W.rain && r.c.rainOk) || (W.strong && !r.c.exposed);
+  if (target !== ask.km && diff > 1.5 && safer) out.push({ ok: true, t: `이 동네에서 ${W.rain ? '비 와도 미끄럽지 않은' : '바람을 덜 받는'} 길은 이 코스가 가장 짧아요` });
+  if (W.rain) out.push(r.c.rainOk ? { ok: true, t: '포장된 인도·산책로라 비 와도 덜 미끄러워요' } : { ok: false, t: r.c.rainNote ? r.c.rainNote.ko : '비 오면 미끄러운 구간이 있어요' });
+  if (W.strong) out.push(r.c.exposed ? { ok: false, t: '탁 트인 해안 길이라 바람을 그대로 받아요' } : { ok: true, t: '건물·숲이 바람을 조금 막아 주는 길이에요' });
 
   if (ask.night) {
-    if (r.c.lit === 'all') out.push({ ok: true, t: Math.abs(diff) > 1.5 ? '밤이라 거리보다 가로등이 이어지는 밝은 길을 먼저 골랐어요' : '전 구간 가로등이 있어 밤에도 밝아요' });
+    if (r.c.lit === 'all') out.push({ ok: true, t: Math.abs(diff) > 1.5 && target === ask.km ? '밤이라 거리보다 가로등이 이어지는 밝은 길을 먼저 골랐어요' : '전 구간 가로등이 있어 밤에도 밝아요' });
     else out.push({ ok: false, t: r.c.dark ? r.c.dark.ko : '가로등이 없는 구간이 있어요' });
   } else if (r.c.sidewalk === 'partial' && r.c.dark) {
     out.push({ ok: false, t: r.c.dark.ko });
@@ -111,6 +142,12 @@ function guide(r, ask) {
     : strongTail
       ? { ko: `${windName(ask.windFrom, L)}이 등을 밀어 줘요.`, en: `The ${windName(ask.windFrom, L)} is at your back.`, zh: `${windName(ask.windFrom, L)}在背後推著你。` }[L]
       : { ko: `${windName(ask.windFrom, L)}이 옆에서 불어요.`, en: `The ${windName(ask.windFrom, L)} blows from the side.`, zh: `${windName(ask.windFrom, L)}從側面吹來。` }[L];
+  const W = weatherState(ask);
+  const weatherLine = [
+    W.rain ? (r.c.rainOk ? { ko: '비가 오면 길이 젖으니 천천히 달려요.', en: 'Paths may be wet, so take it easy.', zh: '下雨路面會濕，請慢慢跑。' }[L] : (r.c.rainNote ? r.c.rainNote[L] : '') + { ko: '.', en: '.', zh: '。' }[L]) : '',
+    W.stop ? { ko: '바람이 아주 세요. 무리하지 말고 언제든 멈춰요.', en: 'The wind is very strong. Stop any time you need to.', zh: '風非常大，不要勉強，隨時可以停下來。' }[L]
+      : W.strong && r.c.exposed ? { ko: '탁 트인 구간에서는 바람이 세요.', en: 'Expect strong gusts on open stretches.', zh: '開闊路段風很大。' }[L] : ''
+  ].filter(Boolean).join(L === 'zh' ? '' : ' ');
   const night = !ask.night ? '' : r.c.lit === 'all'
     ? { ko: '전 구간 가로등이 있어요.', en: 'Streetlights the whole way.', zh: '全程有路燈。' }[L]
     : (r.c.dark ? r.c.dark[L] : '') + { ko: '.', en: '.', zh: '。' }[L];
@@ -120,7 +157,7 @@ function guide(r, ask) {
     zh: `把行李寄存在${from}，向${dir}跑${r.c.km}公里，經過${via}，在${to}洗澡。`
   }[L];
   // 중국어는 문장 사이를 띄우지 않아요 (한국어 이름 안의 띄어쓰기는 그대로)
-  return [body, wind, night].filter(Boolean).join(L === 'zh' ? '' : ' ');
+  return [body, wind, night, weatherLine].filter(Boolean).join(L === 'zh' ? '' : ' ');
 }
 
 // ── 지도 ──────────────────────────────────────────────
@@ -148,7 +185,7 @@ function mapSvg(area, stations, r, ask) {
     const x1 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
     const h = two ? 24 : 12; // 첫 줄 위 10px ~ 마지막 줄 아래 2px
     let y = top ? s.y + 22 : s.y - 14 - (two ? 12 : 0);
-    const boxAt = yy => ({ x1, x2: x1 + w, y1: yy - 10, y2: yy - 10 + h });
+    const boxAt = yy => ({ x1, x2: x1 + w, y1: yy - 12, y2: yy - 8 + h }); // 위아래 2px씩 띄워요
     const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
     while (placed.some(b => hit(boxAt(y), b))) y += top ? 4 : -4;
     placed.push(boxAt(y));
@@ -175,13 +212,16 @@ function chipRow(key, label, values, current) {
     '</div>';
 }
 
-function init({ areas, stations }, courses, weather) {
+function init({ areas, stations }, courses, weather, rules) {
   const todayFrom = weather ? windFromDeg(weather.windDir) : 270;
   const todayMs = weather ? weather.windMs : 5;
-  const ask = { area: areas[0].id, km: 4, night: true, lang: 'ko', wind: 'today', windFrom: todayFrom, windMs: todayMs };
+  const todayRain = weather ? weather.rainChance >= rules.rainChance : false;
+  const ask = { area: areas[0].id, km: 4, night: true, lang: 'ko', wind: 'today', windFrom: todayFrom, windMs: todayMs, sky: 'today', rain: todayRain, rules };
   let selected = 0;
 
-  const WIND_OPTS = [['today', `오늘 (${windName(todayFrom, 'ko')} ${todayMs}m/s)`], ['315', '북서풍'], ['45', '북동풍'], ['90', '동풍'], ['180', '남풍'], ['calm', '바람 약함']];
+  const WIND_OPTS = [['today', `오늘 (${windName(todayFrom, 'ko')} ${todayMs}m/s)`], ['315', '북서풍'], ['45', '북동풍'], ['90', '동풍'], ['180', '남풍'], ['calm', '바람 약함'],
+    ['strong', `💨 센 바람 ${rules.windStrong + 2}m/s`], ['storm', `🌪️ 강풍 ${rules.windStop + 1}m/s`]];
+  const SKY_OPTS = [['today', weather ? `오늘 예보 (${weather.sky} · 비 ${weather.rainChance}%)` : '오늘 예보'], ['rain', '☂️ 비 와요'], ['dry', '☀️ 비 안 와요']];
 
   function drawForm() {
     $('rtForm').innerHTML =
@@ -189,6 +229,7 @@ function init({ areas, stations }, courses, weather) {
       chipRow('km', '거리', LEVELS.map(([km, name]) => [km, `${name} ${km}km`]), ask.km) +
       chipRow('night', '시간대', [[false, '☀️ 낮'], [true, '🌙 해 진 뒤']], ask.night) +
       chipRow('lang', '안내 언어', [['ko', '한국어'], ['en', 'English'], ['zh', '中文']], ask.lang) +
+      chipRow('sky', '날씨', SKY_OPTS, ask.sky) +
       chipRow('wind', '바람', WIND_OPTS, ask.wind);
   }
 
@@ -201,7 +242,11 @@ function init({ areas, stations }, courses, weather) {
       ask.wind = v;
       if (v === 'today') { ask.windFrom = todayFrom; ask.windMs = todayMs; }
       else if (v === 'calm') { ask.windFrom = todayFrom; ask.windMs = 1; }
+      else if (v === 'strong') { ask.windFrom = todayFrom; ask.windMs = rules.windStrong + 2; }
+      else if (v === 'storm') { ask.windFrom = todayFrom; ask.windMs = rules.windStop + 1; }
       else { ask.windFrom = Number(v); ask.windMs = 6; }
+    } else if (k === 'sky') {
+      ask.sky = v; ask.rain = v === 'rain' || (v === 'today' && todayRain);
     } else ask[k] = v;
     selected = 0;
     drawForm(); drawResult();
@@ -226,10 +271,16 @@ function init({ areas, stations }, courses, weather) {
     const L = ask.lang;
     const langLabel = { ko: '한국어 안내', en: 'English guide', zh: '中文說明' }[L];
 
+    const W = weatherState(ask);
+    const alert = W.stop
+      ? `<p class="rt-alert">🌪️ 바람이 ${ask.windMs}m/s로 아주 세요(${rules.windStop}m/s 이상). 해안 달리기는 권하지 않아요. 다른 날로 미루거나, 꼭 달린다면 아래의 짧고 바람을 덜 받는 코스를 천천히 달려요. 런 패스로 샤워와 짐 보관만 써도 돼요.</p>`
+      : W.rain || W.strong
+        ? `<p class="rt-alert soft">${W.rain ? '☂️ 비 예보라 미끄럽지 않은 길을' : ''}${W.rain && W.strong ? ', ' : ''}${W.strong ? `💨 바람이 ${ask.windMs}m/s로 세서 탁 트이지 않은 길을` : ''} 먼저 골랐어요. 거리는 한 단계 짧게 잡았어요.</p>`
+        : '';
     $('rtMap').innerHTML = mapSvg(area, stations, r, ask);
-    $('rtResult').innerHTML = `
+    $('rtResult').innerHTML = `${alert}
       <div class="rt-main">
-        <p class="label">${esc(windName(ask.windFrom, 'ko'))} ${ask.windMs}m/s · ${ask.windMs < 2 ? '바람 약함' : '바람을 등지고 ' + dirName(r.run, 'ko') + '쪽으로'} · ${ask.night ? '해 진 뒤' : '낮'}</p>
+        <p class="label">${esc(windName(ask.windFrom, 'ko'))} ${ask.windMs}m/s · ${ask.windMs < 2 ? '바람 약함' : '바람을 등지고 ' + dirName(r.run, 'ko') + '쪽으로'} · ${ask.night ? '해 진 뒤' : '낮'}${W.rain ? ' · ☂️ 비' : ''}</p>
         <h3 class="rt-title">${esc(r.from.name.ko)} → ${esc(r.to.name.ko)}</h3>
         <div class="rt-stats">
           <div><b>${r.c.km}km</b><small>거리</small></div>
@@ -244,7 +295,7 @@ function init({ areas, stations }, courses, weather) {
           <div><span class="chip">도착 · 샤워</span><strong>${r.to.icon} ${esc(r.to.name.ko)}</strong><small>${esc(r.to.type)} · ${esc(r.to.hours)} · 샤워 ${r.to.showers}</small></div>
         </div>
         <button class="btn" data-go="ticketBuy">이 코스로 런 패스 예약</button>
-        <button class="btn ghost" data-dinner="${esc(r.to.id)}">🍽️ 달린 뒤 ${esc(r.to.name.ko)} 근처 저녁 일정 잇기</button>
+        <button class="btn ghost" data-dinner="${esc(r.to.id)}" data-rain="${W.rain}">🍽️ 달린 뒤 ${esc(r.to.name.ko)} 근처 저녁 일정 잇기</button>
       </div>
       ${list.length > 1 ? `<p class="pick-head">다른 코스</p>
       <ol class="picks">${list.map((x, i) => i === Math.min(selected, list.length - 1) ? '' : `
@@ -258,14 +309,14 @@ function init({ areas, stations }, courses, weather) {
         </li>`).join('')}</ol>` : ''}`;
   }
 
-  if (weather) $('rtWeather').innerHTML = `오늘 날씨(예시) · <b>${esc(weather.sky)}</b> · ${esc(weather.windDir)} ${weather.windMs}m/s · ${weather.tempC}℃`;
+  if (weather) $('rtWeather').innerHTML = `오늘 날씨(예시) · <b>${esc(weather.sky)}</b> · 비 올 확률 ${weather.rainChance}% · ${esc(weather.windDir)} ${weather.windMs}m/s · ${weather.tempC}℃`;
   drawForm(); drawResult();
 }
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 
-Promise.all([getJSON('data/stations.json'), getJSON('data/courses.json'), getJSON('data/weather.json').catch(() => null)])
-  .then(([st, co, w]) => init(st, co.courses, w))
+Promise.all([getJSON('data/stations.json'), getJSON('data/courses.json'), getJSON('data/weather.json').catch(() => null), getJSON('data/weather_rules.json').catch(() => DEFAULT_RULES)])
+  .then(([st, co, w, rules]) => init(st, co.courses, w, rules))
   .catch(() => {
     $('rtResult').innerHTML = '<p class="ores-empty">코스 정보를 불러오지 못했어요. 파일을 바로 열었다면 웹 서버(GitHub Pages나 python -m http.server)로 열어 주세요.</p>';
   });

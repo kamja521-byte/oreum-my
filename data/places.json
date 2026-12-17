@@ -1,9 +1,9 @@
 {
-  "note": "화면 시안용 가상 가게예요. 시장 이름 말고는 모두 지어낸 이름이에요. x·y는 stations.json과 같은 동네 지도 위 위치이고, 지도 1칸은 약 25m예요. kind는 시장, 해산물, 고기·국수, 카페·디저트, 가볍게 중 하나이고, stayMin은 머무는 시간, won은 1인 어림 가격, langs는 메뉴판 언어예요.",
+  "note": "화면 시안용 가상 가게예요. 시장 이름 말고는 모두 지어낸 이름이에요. x·y는 stations.json과 같은 동네 지도 위 위치이고, 지도 1칸은 약 25m예요. kind는 시장, 해산물, 고기·국수, 카페·디저트, 가볍게 중 하나이고, stayMin은 머무는 시간, won은 1인 어림 가격, langs는 메뉴판 언어예요. outdoor가 true면 지붕 없는 야외 자리라 비 오는 날 피해요(없으면 지붕 있는 곳).",
   "places": [
     { "id": "dongmun-night", "area": "jeju-city", "x": 228, "y": 118, "kind": "시장", "icon": "🏮",
       "name": { "ko": "동문시장 야시장", "en": "Dongmun Night Market", "zh": "東門夜市" },
-      "hours": "18:00~24:00", "stayMin": 50, "won": 15000, "langs": ["ko", "en", "zh"], "soloOk": true, "groupOk": true,
+      "hours": "18:00~24:00", "stayMin": 50, "won": 15000, "langs": ["ko", "en", "zh"], "soloOk": true, "groupOk": true, "outdoor": true,
       "menu": { "ko": "흑돼지 꼬치, 전복 김밥", "en": "black pork skewers, abalone gimbap", "zh": "黑豬肉串、鮑魚韓式飯捲" } },
     { "id": "dongmun-hoe", "area": "jeju-city", "x": 206, "y": 118, "kind": "해산물", "icon": "🐟",
       "name": { "ko": "동문 갈치집", "en": "Dongmun Hairtail House", "zh": "東門帶魚館" },
@@ -81,7 +81,7 @@
       "menu": { "ko": "고등어 정식", "en": "mackerel set meal", "zh": "青花魚套餐" } },
     { "id": "gwakji-light", "area": "aewol", "x": 224, "y": 104, "kind": "가볍게", "icon": "🍙",
       "name": { "ko": "곽지 해변 분식", "en": "Gwakji Beach Snack Bar", "zh": "郭支海灘小吃" },
-      "hours": "10:00~22:00", "stayMin": 25, "won": 8000, "langs": ["ko", "en", "zh"], "soloOk": true, "groupOk": true,
+      "hours": "10:00~22:00", "stayMin": 25, "won": 8000, "langs": ["ko", "en", "zh"], "soloOk": true, "groupOk": true, "outdoor": true,
       "menu": { "ko": "전복 김밥, 떡볶이", "en": "abalone gimbap, tteokbokki", "zh": "鮑魚韓式飯捲、炒年糕" } },
 
     { "id": "hallim-market", "area": "aewol", "x": 128, "y": 146, "kind": "시장", "icon": "🦀",

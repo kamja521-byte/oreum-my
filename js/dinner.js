@@ -2,7 +2,7 @@
 // 도착 스테이션, 달리기 끝나는 시각, 먹고 싶은 것, 쓸 시간, 인원, 메뉴판 언어를 고르면
 // 샤워 → 저녁 → 카페·시장으로 걸어서 이어지는 일정을 지도와 함께 보여 줘요.
 
-import { withKo } from './routes.js';
+import { withKo, DEFAULT_RULES } from './routes.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -14,6 +14,7 @@ const SHOWER_MIN = 25;
 const M_PER_UNIT = 25;   // 지도 1칸 ≈ 25m
 const WALK_M_PER_MIN = 70; // 신호·골목 포함 걷는 속도
 const MAX_WALK = 15;     // 도착 스테이션에서 걸어서 15분 안
+const RAIN_WALK = 10;    // 비 오면 걷는 거리를 10분 안으로 줄여요
 const MEALS = ['시장', '해산물', '고기·국수', '가볍게'];
 
 export const walkMin = (a, b) => Math.max(2, Math.round(Math.hypot(a.x - b.x, a.y - b.y) * M_PER_UNIT / WALK_M_PER_MIN));
@@ -43,7 +44,9 @@ function scoreOf(v, ask, prefer) {
 export function planEvening(station, places, ask, pinId) {
   const t0 = ask.arrive + SHOWER_MIN;
   const end = ask.arrive + ask.budget;
-  const near = places.filter(p => p.area === station.area && walkMin(station, p) <= MAX_WALK);
+  // 비 오면 지붕 없는 야외 자리는 빼고, 걷는 거리도 줄여요
+  const maxWalk = ask.rain ? RAIN_WALK : MAX_WALK;
+  const near = places.filter(p => p.area === station.area && walkMin(station, p) <= maxWalk && !(ask.rain && p.outdoor));
 
   // 첫 곳: 고른 종류를 가장 먼저, 카페를 고르지 않았다면 식사 되는 곳을 먼저
   const firstPrefer = k => (k === ask.want ? 5 : 0) + (ask.want !== '카페·디저트' && MEALS.includes(k) ? 1 : 0);
@@ -76,6 +79,7 @@ function reasons(v, ask, idx) {
   if (ask.party >= 3 && !p.groupOk) out.push({ ok: false, t: '자리가 좁아 여럿이 앉기 어려워요' });
   if (v.waited > 0) out.push({ ok: false, t: `${p.hours.split('~')[0]}에 문을 열어 ${v.waited}분 기다려요` });
   if (v.closeIn < 30) out.push({ ok: false, t: `나올 때 문 닫기 ${v.closeIn}분 전이에요` });
+  if (ask.rain) out.push({ ok: true, t: '지붕 있는 곳이라 비를 피해 앉을 수 있어요' });
   return out;
 }
 
@@ -84,9 +88,10 @@ function guide(station, plan, ask) {
   const [a, b] = plan.stops;
   // 영어·중국어에서는 가게 이름과 메뉴 뒤에 한국어를 함께 적어 간판을 찾고 그대로 주문할 수 있게 해요
   const n = s => withKo(s.p.name, L), m = s => withKo(s.p.menu, L);
-  if (L === 'en') return `Shower at ${withKo(station.name, L)}, then walk ${a.walk} min to ${n(a)} for ${m(a)}.` + (b ? ` After that, walk ${b.walk} min to ${n(b)} for ${m(b)}.` : '');
-  if (L === 'zh') return `在${withKo(station.name, L)}洗完澡後，步行${a.walk}分鐘到${n(a)}，可以吃${m(a)}。` + (b ? `之後步行${b.walk}分鐘到${n(b)}，嘗嘗${m(b)}。` : '');
-  return `${station.name.ko}에서 샤워하고 ${a.walk}분 걸어 ${n(a)}에 가요(대표 메뉴: ${m(a)}).` + (b ? ` 그다음 ${b.walk}분 걸어 ${n(b)}에 가요(대표 메뉴: ${m(b)}).` : '');
+  const rain = !ask.rain ? '' : { ko: ' 비가 오니 스테이션에서 우산을 빌려 가요.', en: ' It is raining, so borrow an umbrella at the station.', zh: '下雨了，記得在站點借雨傘。' }[L];
+  if (L === 'en') return `Shower at ${withKo(station.name, L)}, then walk ${a.walk} min to ${n(a)} for ${m(a)}.` + (b ? ` After that, walk ${b.walk} min to ${n(b)} for ${m(b)}.` : '') + rain;
+  if (L === 'zh') return `在${withKo(station.name, L)}洗完澡後，步行${a.walk}分鐘到${n(a)}，可以吃${m(a)}。` + (b ? `之後步行${b.walk}分鐘到${n(b)}，嘗嘗${m(b)}。` : '') + rain;
+  return `${station.name.ko}에서 샤워하고 ${a.walk}분 걸어 ${n(a)}에 가요(대표 메뉴: ${m(a)}).` + (b ? ` 그다음 ${b.walk}분 걸어 ${n(b)}에 가요(대표 메뉴: ${m(b)}).` : '') + rain;
 }
 
 // ── 지도 (도착 스테이션 둘레를 크게) ─────────────────────
@@ -146,9 +151,11 @@ function chipRow(key, label, values, current) {
     '</div>';
 }
 
-function init({ areas, stations }, places) {
+function init({ areas, stations }, places, weather, rules) {
   const st = id => stations.find(s => s.id === id);
-  const ask = { area: 'jeju-city', station: 'dongmun', arrive: 1110, want: '시장', budget: 150, party: 2, lang: 'en' };
+  const todayRain = weather ? weather.rainChance >= rules.rainChance : false;
+  const ask = { area: 'jeju-city', station: 'dongmun', arrive: 1110, want: '시장', budget: 150, party: 2, lang: 'en', sky: 'today', rain: todayRain };
+  const SKY_OPTS = [['today', weather ? `오늘 예보 (${weather.sky} · 비 ${weather.rainChance}%)` : '오늘 예보'], ['rain', '☂️ 비 와요'], ['dry', '☀️ 비 안 와요']];
   let pin = null;
 
   function drawForm() {
@@ -159,13 +166,15 @@ function init({ areas, stations }, places) {
       chipRow('want', '먹고 싶은', [['시장', '🏮 시장'], ['해산물', '🐟 해산물'], ['고기·국수', '🍜 고기·국수'], ['카페·디저트', '🍰 카페·디저트'], ['가볍게', '🥣 가볍게']], ask.want) +
       chipRow('budget', '쓸 시간', [[90, '1시간 반'], [150, '2시간 반'], [240, '넉넉히']], ask.budget) +
       chipRow('party', '인원', [[1, '혼자'], [2, '2명'], [4, '3~4명']], ask.party) +
-      chipRow('lang', '메뉴판', [['ko', '상관없음'], ['en', 'English'], ['zh', '中文']], ask.lang);
+      chipRow('lang', '메뉴판', [['ko', '상관없음'], ['en', 'English'], ['zh', '中文']], ask.lang) +
+      chipRow('sky', '날씨', SKY_OPTS, ask.sky);
   }
 
   $('dnForm').addEventListener('click', e => {
     const b = e.target.closest('.fchip'); if (!b) return;
     const { k, v } = b.dataset;
     if (['arrive', 'budget', 'party'].includes(k)) ask[k] = Number(v);
+    else if (k === 'sky') { ask.sky = v; ask.rain = v === 'rain' || (v === 'today' && todayRain); }
     else ask[k] = v;
     if (k === 'area') { // 동네를 바꾸면 걸어갈 가게가 가장 많은 스테이션부터
       const nearCount = s => places.filter(p => p.area === s.area && walkMin(s, p) <= MAX_WALK).length;
@@ -186,6 +195,7 @@ function init({ areas, stations }, places) {
     const b = e.target.closest('[data-dinner]'); if (!b) return;
     const s = st(b.dataset.dinner); if (!s) return;
     ask.area = s.area; ask.station = s.id; pin = null;
+    if (b.dataset.rain) { ask.rain = b.dataset.rain === 'true'; ask.sky = ask.rain ? 'rain' : 'dry'; } // 편도 코스에서 고른 날씨를 이어 받아요
     drawForm(); draw();
     location.hash = 'dinner';
   });
@@ -196,7 +206,7 @@ function init({ areas, stations }, places) {
     const plan = planEvening(station, places, ask, pin);
     if (!plan) {
       $('dnMap').innerHTML = '';
-      $('dnResult').innerHTML = `<p class="ores-empty">${hm(ask.arrive + SHOWER_MIN)} 이후 ${esc(station.name.ko)} 근처에 문을 연 곳이 없어요. 달리기 끝나는 시각을 당기거나 다른 스테이션을 골라 보세요.</p>`;
+      $('dnResult').innerHTML = `<p class="ores-empty">${hm(ask.arrive + SHOWER_MIN)} 이후 ${esc(station.name.ko)} 근처${ask.rain ? `(비 와서 걸어서 ${RAIN_WALK}분 안, 지붕 있는 곳만)` : ''}에 문을 연 곳이 없어요. 달리기 끝나는 시각을 당기거나 다른 스테이션을 골라 보세요.</p>`;
       return;
     }
     const L = ask.lang;
@@ -211,7 +221,7 @@ function init({ areas, stations }, places) {
     $('dnMap').innerHTML = mapSvg(area, station, places, plan, ask);
     $('dnResult').innerHTML = `
       <div class="rt-main">
-        <p class="label">달리기 끝 ${hm(ask.arrive)} → 샤워 → ${plan.stops.length}곳 · ${ask.party === 1 ? '혼자' : ask.party === 2 ? '2명' : '3~4명'}</p>
+        <p class="label">달리기 끝 ${hm(ask.arrive)} → 샤워 → ${plan.stops.length}곳 · ${ask.party === 1 ? '혼자' : ask.party === 2 ? '2명' : '3~4명'}${ask.rain ? ' · ☂️ 비' : ''}</p>
         <h3 class="rt-title">${plan.stops.map(s => esc(s.p.name.ko)).join(' → ')}</h3>
         <div class="rt-stats">
           <div><b>${plan.stops.reduce((s, v) => s + v.walk, 0)}분</b><small>걷는 시간</small></div>
@@ -222,6 +232,7 @@ function init({ areas, stations }, places) {
         ${plan.stops.map((s, i) => `<p class="dn-stop"><b>${i + 1}. ${esc(s.p.name.ko)}</b>${L !== 'ko' ? ` <span lang="${L === 'zh' ? 'zh-Hant' : 'en'}">${esc(s.p.name[L])}</span>` : ''}</p>
           <ul class="rt-why">${reasons(s, ask, i).map(x => `<li class="${x.ok ? 'ok' : 'warn'}">${esc(x.t)}</li>`).join('')}</ul>`).join('')}
         ${plan.stops[0].p.kind !== ask.want && !plan.stops.some(s => s.p.kind === ask.want) ? `<p class="backup">조건에 맞는 ${esc(ask.want)} 가게가 근처에 없어서 비슷한 곳으로 골랐어요.</p>` : ''}
+        ${ask.rain ? `<p class="backup">☂️ 비 예보라 지붕 없는 야외 자리(${places.filter(p => p.outdoor && p.area === station.area).map(p => esc(p.name.ko)).join(', ') || '없음'})는 빼고, 걸어서 ${RAIN_WALK}분 안의 실내만 골랐어요.</p>` : ''}
         ${plan.stops.length === 1 ? '<p class="backup">쓸 시간 안에 한 곳 더 들르기는 어려워서 한 곳만 넣었어요. 쓸 시간을 늘리면 카페나 시장을 더해 드려요.</p>' : ''}
         <div class="rt-guide" lang="${L === 'zh' ? 'zh-Hant' : L}"><b>${{ ko: '한국어 안내', en: 'English guide', zh: '中文說明' }[L]}</b><p>${esc(guide(station, plan, ask))}</p></div>
         <ol class="tl">${rows.map(([t, ic, title, sub]) => `
@@ -245,8 +256,8 @@ function init({ areas, stations }, places) {
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 
-Promise.all([getJSON('data/stations.json'), getJSON('data/places.json')])
-  .then(([st, pl]) => init(st, pl.places))
+Promise.all([getJSON('data/stations.json'), getJSON('data/places.json'), getJSON('data/weather.json').catch(() => null), getJSON('data/weather_rules.json').catch(() => DEFAULT_RULES)])
+  .then(([st, pl, w, rules]) => init(st, pl.places, w, rules))
   .catch(() => {
     $('dnResult').innerHTML = '<p class="ores-empty">가게 정보를 불러오지 못했어요. 파일을 바로 열었다면 웹 서버(GitHub Pages나 python -m http.server)로 열어 주세요.</p>';
   });
