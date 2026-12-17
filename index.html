@@ -418,6 +418,10 @@
   .rt-stations > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
   .rt-stations small { color: var(--muted); font-size: 12.5px; }
   .rt-alert { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #f3d9d5; color: #7a2418; font-size: 14px; font-weight: 600; }
+  #acForm .row > b { width: 76px; }
+  .ac-intro { font-size: 14px; margin: -4px 0 12px; }
+  .ac-out { margin: 6px 0 0; padding-left: 18px; }
+  .ac-out li { margin-bottom: 3px; }
   .rt-alert.soft { background: #e6eef2; color: var(--navy); font-weight: 500; }
   /* 짐·샤워 계획 */
   .tl { list-style: none; margin: 14px 0 0; padding: 0; border-left: 3px solid var(--line); margin-left: 52px; }
@@ -512,6 +516,11 @@
         <button class="list-item" data-go="dinner">
           <div class="icon-circle">🍽️</div>
           <div class="grow"><strong>달린 뒤 저녁 일정 잇기</strong><span class="s">샤워하고 걸어서 맛집 · 카페 · 시장까지</span></div>
+          <span class="chev">›</span>
+        </button>
+        <button class="list-item" data-go="activity">
+          <div class="icon-circle">🌦️</div>
+          <div class="grow"><strong>날씨·동행에 맞춰 오늘 할 일 바꾸기</strong><span class="s">아이와 · 비 오는 날 · 바다 물놀이 대신 할 것까지</span></div>
           <span class="chev">›</span>
         </button>
         <button class="list-item" data-go="pass">
@@ -856,6 +865,18 @@
       <p class="note">가격, 공항까지 걸리는 시간, 택시 요금은 화면 시안용 어림값이에요. 코스는 그날 바람을 등지는 방향으로 골라요.</p>
     </section>
 
+    <!-- 날씨·동행별 활동 바꾸기 (data/activities.json + oreums.json + courses.json + stations.json) -->
+    <section class="screen" data-screen="activity" data-title="날씨·동행별 오늘 할 일" data-tab="plan">
+      <p class="label">달리기가 아니어도, 비가 와도</p>
+      <h2 class="title">오늘 누구와, 어떤 날씨에?</h2>
+      <p class="sub">함께 가는 사람과 그날 날씨를 고르면 할 수 있는 활동과 씻고 저녁까지 가는 시간표를 짜 드려요. 비나 강풍이면 하고 싶던 것을 날씨에 맞게 바꿔요.</p>
+      <div class="card pickbox" style="margin-top:14px">
+        <div class="ofilter" id="acForm" aria-label="활동 조건"></div>
+        <div id="acResult" aria-live="polite"><p class="ores-empty">불러오는 중…</p></div>
+      </div>
+      <p class="note">걷는 시간·유모차 가능 여부·물놀이 철·장비 가격은 화면 시안용 어림값이에요. 아이 걸음은 4~7살 1.6배, 8~12살 1.25배로 잡았어요.</p>
+    </section>
+
     <!-- 런 패스 고르기 (data/pass.json + data/stations.json) -->
     <section class="screen" data-screen="pass" data-title="나에게 맞는 런 패스" data-tab="station">
       <p class="label">숙소에서 가까운 스테이션과 필요한 것만</p>
@@ -1083,6 +1104,7 @@
 <script type="module" src="js/dinner.js"></script>
 <script type="module" src="js/pass.js"></script>
 <script type="module" src="js/card.js"></script>
+<script type="module" src="js/activity.js"></script>
 <script type="module" src="js/agent.js"></script>
 </body>
 </html>

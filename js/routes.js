@@ -273,9 +273,9 @@ function init({ areas, stations }, courses, weather, rules) {
 
     const W = weatherState(ask);
     const alert = W.stop
-      ? `<p class="rt-alert">🌪️ 바람이 ${ask.windMs}m/s로 아주 세요(${rules.windStop}m/s 이상). 해안 달리기는 권하지 않아요. 다른 날로 미루거나, 꼭 달린다면 아래의 짧고 바람을 덜 받는 코스를 천천히 달려요. 런 패스로 샤워와 짐 보관만 써도 돼요.</p>`
+      ? `<p class="rt-alert">🌪️ 바람이 ${ask.windMs}m/s로 아주 세요(${rules.windStop}m/s 이상). 해안 달리기는 권하지 않아요. 다른 날로 미루거나, 꼭 달린다면 아래의 짧고 바람을 덜 받는 코스를 천천히 달려요. 런 패스로 샤워와 짐 보관만 써도 돼요.</p><button class="btn ghost" data-activity="${ask.area}|storm">🌦️ 달리기 대신 할 일 보기</button>`
       : W.rain || W.strong
-        ? `<p class="rt-alert soft">${W.rain ? '☂️ 비 예보라 미끄럽지 않은 길을' : ''}${W.rain && W.strong ? ', ' : ''}${W.strong ? `💨 바람이 ${ask.windMs}m/s로 세서 탁 트이지 않은 길을` : ''} 먼저 골랐어요. 거리는 한 단계 짧게 잡았어요.</p>`
+        ? `<p class="rt-alert soft">${W.rain ? '☂️ 비 예보라 미끄럽지 않은 길을' : ''}${W.rain && W.strong ? ', ' : ''}${W.strong ? `💨 바람이 ${ask.windMs}m/s로 세서 탁 트이지 않은 길을` : ''} 먼저 골랐어요. 거리는 한 단계 짧게 잡았어요.</p><button class="btn ghost" data-activity="${ask.area}|${W.rain ? 'rain' : 'strong'}">🌦️ 날씨에 맞는 다른 할 일 보기</button>`
         : '';
     $('rtMap').innerHTML = mapSvg(area, stations, r, ask);
     $('rtResult').innerHTML = `${alert}
