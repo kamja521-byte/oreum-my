@@ -82,7 +82,7 @@ function guide(station, plan, ask) {
   const [a, b] = plan.stops;
   const n = s => s.p.name[L], m = s => s.p.menu[L];
   if (L === 'en') return `Shower at ${station.name.en}, then walk ${a.walk} min to ${n(a)} for ${m(a)}.` + (b ? ` After that, walk ${b.walk} min to ${n(b)} for ${m(b)}.` : '');
-  if (L === 'zh') return `在${station.name.zh}洗完澡后，步行${a.walk}分钟到${n(a)}，可以吃${m(a)}。` + (b ? `之后步行${b.walk}分钟到${n(b)}，尝尝${m(b)}。` : '');
+  if (L === 'zh') return `在${station.name.zh}洗完澡後，步行${a.walk}分鐘到${n(a)}，可以吃${m(a)}。` + (b ? `之後步行${b.walk}分鐘到${n(b)}，嘗嘗${m(b)}。` : '');
   return `${station.name.ko}에서 샤워하고 ${a.walk}분 걸어 ${n(a)}에 가요(대표 메뉴: ${m(a)}).` + (b ? ` 그다음 ${b.walk}분 걸어 ${n(b)}에 가요(대표 메뉴: ${m(b)}).` : '');
 }
 
@@ -210,11 +210,11 @@ function init({ areas, stations }, places) {
           <div><b>${hm(finish)}</b><small>일정 끝</small></div>
           <div><b>${won(perPerson)}</b><small>1인 어림</small></div>
         </div>
-        ${plan.stops.map((s, i) => `<p class="dn-stop"><b>${i + 1}. ${esc(s.p.name.ko)}</b>${L !== 'ko' ? ` <span lang="${L === 'zh' ? 'zh-Hans' : 'en'}">${esc(s.p.name[L])}</span>` : ''}</p>
+        ${plan.stops.map((s, i) => `<p class="dn-stop"><b>${i + 1}. ${esc(s.p.name.ko)}</b>${L !== 'ko' ? ` <span lang="${L === 'zh' ? 'zh-Hant' : 'en'}">${esc(s.p.name[L])}</span>` : ''}</p>
           <ul class="rt-why">${reasons(s, ask, i).map(x => `<li class="${x.ok ? 'ok' : 'warn'}">${esc(x.t)}</li>`).join('')}</ul>`).join('')}
         ${plan.stops[0].p.kind !== ask.want && !plan.stops.some(s => s.p.kind === ask.want) ? `<p class="backup">조건에 맞는 ${esc(ask.want)} 가게가 근처에 없어서 비슷한 곳으로 골랐어요.</p>` : ''}
         ${plan.stops.length === 1 ? '<p class="backup">쓸 시간 안에 한 곳 더 들르기는 어려워서 한 곳만 넣었어요. 쓸 시간을 늘리면 카페나 시장을 더해 드려요.</p>' : ''}
-        <div class="rt-guide" lang="${L === 'zh' ? 'zh-Hans' : L}"><b>${{ ko: '한국어 안내', en: 'English guide', zh: '中文说明' }[L]}</b><p>${esc(guide(station, plan, ask))}</p></div>
+        <div class="rt-guide" lang="${L === 'zh' ? 'zh-Hant' : L}"><b>${{ ko: '한국어 안내', en: 'English guide', zh: '中文說明' }[L]}</b><p>${esc(guide(station, plan, ask))}</p></div>
         <ol class="tl">${rows.map(([t, ic, title, sub]) => `
           <li><time>${hm(t)}</time><span class="tl-ic" aria-hidden="true">${ic}</span><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div></li>`).join('')}
         </ol>

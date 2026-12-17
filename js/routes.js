@@ -9,12 +9,12 @@ const $ = id => document.getElementById(id);
 const DIRS = {
   ko: ['북', '북동', '동', '남동', '남', '남서', '서', '북서'],
   en: ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'],
-  zh: ['北', '东北', '东', '东南', '南', '西南', '西', '西北']
+  zh: ['北', '東北', '東', '東南', '南', '西南', '西', '西北']
 };
 const sector = deg => Math.round(((deg % 360) + 360) % 360 / 45) % 8;
 const dirName = (deg, lang) => DIRS[lang][sector(deg)];
 const windName = (fromDeg, lang) => lang === 'ko' ? DIRS.ko[sector(fromDeg)] + '풍'
-  : lang === 'en' ? DIRS.en[sector(fromDeg)] + ' wind' : DIRS.zh[sector(fromDeg)] + '风';
+  : lang === 'en' ? DIRS.en[sector(fromDeg)] + ' wind' : DIRS.zh[sector(fromDeg)] + '風';
 
 // "서풍" → 바람이 불어오는 쪽 270°
 export function windFromDeg(koName) {
@@ -100,17 +100,17 @@ function guide(r, ask) {
   const from = r.from.name[L], to = r.to.name[L], via = r.c.via[L], dir = dirName(r.run, L);
   const strongTail = ask.windMs >= 2 && r.tail >= 0.3;
   const wind = ask.windMs < 2
-    ? { ko: '바람이 약한 날이에요.', en: 'The wind is light today.', zh: '今天风很小。' }[L]
+    ? { ko: '바람이 약한 날이에요.', en: 'The wind is light today.', zh: '今天風很小。' }[L]
     : strongTail
-      ? { ko: `${windName(ask.windFrom, L)}이 등을 밀어 줘요.`, en: `The ${windName(ask.windFrom, L)} is at your back.`, zh: `${windName(ask.windFrom, L)}在背后推着你。` }[L]
-      : { ko: `${windName(ask.windFrom, L)}이 옆에서 불어요.`, en: `The ${windName(ask.windFrom, L)} blows from the side.`, zh: `${windName(ask.windFrom, L)}从侧面吹来。` }[L];
+      ? { ko: `${windName(ask.windFrom, L)}이 등을 밀어 줘요.`, en: `The ${windName(ask.windFrom, L)} is at your back.`, zh: `${windName(ask.windFrom, L)}在背後推著你。` }[L]
+      : { ko: `${windName(ask.windFrom, L)}이 옆에서 불어요.`, en: `The ${windName(ask.windFrom, L)} blows from the side.`, zh: `${windName(ask.windFrom, L)}從側面吹來。` }[L];
   const night = !ask.night ? '' : r.c.lit === 'all'
-    ? { ko: ' 전 구간 가로등이 있어요.', en: ' Streetlights the whole way.', zh: ' 全程有路灯。' }[L]
+    ? { ko: ' 전 구간 가로등이 있어요.', en: ' Streetlights the whole way.', zh: ' 全程有路燈。' }[L]
     : ' ' + (r.c.dark ? r.c.dark[L] : '') + { ko: '.', en: '.', zh: '。' }[L];
   const body = {
     ko: `${from}에 짐을 맡기고 ${dir}쪽으로 ${r.c.km}km 달려요. 가는 길: ${via}. 도착하면 ${to}에서 샤워해요.`,
     en: `Leave your bag at ${from} and run ${dir} for ${r.c.km} km past ${via}. Shower at ${to}.`,
-    zh: `把行李寄存在${from}，向${dir}跑${r.c.km}公里，经过${via}，在${to}洗澡。`
+    zh: `把行李寄存在${from}，向${dir}跑${r.c.km}公里，經過${via}，在${to}洗澡。`
   }[L];
   const text = `${body} ${wind}${night}`;
   return L === 'zh' ? text.replace(/ +/g, '') : text;
@@ -206,7 +206,7 @@ function init({ areas, stations }, courses, weather) {
     }
     const r = list[Math.min(selected, list.length - 1)];
     const L = ask.lang;
-    const langLabel = { ko: '한국어 안내', en: 'English guide', zh: '中文说明' }[L];
+    const langLabel = { ko: '한국어 안내', en: 'English guide', zh: '中文說明' }[L];
 
     $('rtMap').innerHTML = mapSvg(area, stations, r, ask);
     $('rtResult').innerHTML = `
@@ -220,7 +220,7 @@ function init({ areas, stations }, courses, weather) {
           <div><b>${r.c.toilets}곳</b><small>화장실</small></div>
         </div>
         <ul class="rt-why">${reasons(r, ask).map(x => `<li class="${x.ok ? 'ok' : 'warn'}">${esc(x.t)}</li>`).join('')}</ul>
-        <div class="rt-guide" lang="${L === 'zh' ? 'zh-Hans' : L}"><b>${langLabel}</b><p>${esc(guide(r, ask))}</p></div>
+        <div class="rt-guide" lang="${L === 'zh' ? 'zh-Hant' : L}"><b>${langLabel}</b><p>${esc(guide(r, ask))}</p></div>
         <div class="rt-stations">
           <div><span class="chip green">출발 · 짐 맡기기</span><strong>${r.from.icon} ${esc(r.from.name.ko)}</strong><small>${esc(r.from.type)} · ${esc(r.from.hours)} · 사물함 ${r.from.lockers}</small></div>
           <div><span class="chip">도착 · 샤워</span><strong>${r.to.icon} ${esc(r.to.name.ko)}</strong><small>${esc(r.to.type)} · ${esc(r.to.hours)} · 샤워 ${r.to.showers}</small></div>
