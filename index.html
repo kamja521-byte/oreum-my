@@ -368,6 +368,33 @@
   .backup { font-size: 13px; color: var(--muted); background: var(--sand); border-radius: 12px; padding: 10px 12px; margin: 8px 0 0; }
   .backup .more { padding: 0; }
   @media (max-width: 720px) { .ore .body { padding-left: 16px; } }
+
+  /* 편도 코스 찾기 */
+  .rt-map { margin: 14px auto 0; max-width: 520px; }
+  .rt-map svg { display: block; width: 100%; height: auto; }
+  .rt-wind path { stroke: #f2a57e; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+  .rt-lbl { fill: #fff; font-size: 12px; font-weight: 700; paint-order: stroke; stroke: #17252b; stroke-width: 3px; }
+  .rt-lbl.end { fill: #f2a57e; }
+  .rt-sea { fill: #9fb3b9; font-size: 10px; }
+  .rt-main { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .rt-title { font-size: 19px; margin: 0 0 10px; }
+  .rt-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .rt-stats div { background: var(--sand); border-radius: 12px; padding: 10px; }
+  .rt-stats b { display: block; font-size: 17px; }
+  .rt-stats small { color: var(--muted); font-size: 12px; }
+  .rt-why { list-style: none; padding: 0; margin: 12px 0; font-size: 14px; }
+  .rt-why li { padding-left: 22px; position: relative; margin-bottom: 5px; }
+  .rt-why li::before { position: absolute; left: 0; }
+  .rt-why li.ok::before { content: "✓"; color: var(--green); font-weight: 800; }
+  .rt-why li.warn { color: #9b2c1f; }
+  .rt-why li.warn::before { content: "!"; font-weight: 800; left: 5px; }
+  .rt-guide { background: var(--navy); color: #fff; border-radius: 14px; padding: 12px 14px; }
+  .rt-guide b { font-size: 12px; color: var(--orange); }
+  .rt-guide p { margin: 4px 0 0; font-size: 14.5px; }
+  .rt-stations { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .rt-stations > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .rt-stations small { color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 560px) { .rt-stats { grid-template-columns: repeat(2, 1fr); } .rt-stations { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -440,6 +467,11 @@
       </div>
 
       <div class="card" style="margin-top:14px">
+        <button class="list-item" data-go="routes">
+          <div class="icon-circle">🧭</div>
+          <div class="grow"><strong>동네·거리로 편도 코스 찾기</strong><span class="s">탑동, 애월, 서귀포 · 바람을 등지는 방향으로</span></div>
+          <span class="chev">›</span>
+        </button>
         <button class="list-item" data-go="oreums">
           <div class="icon-circle">⛰️</div>
           <div class="grow"><strong>달리기 대신 오름 걷기</strong><span class="s" id="homeOreumCount">지역, 시간, 동행, 날씨로 골라 보기</span></div>
@@ -576,6 +608,7 @@
       </div>
 
       <button class="btn light" data-go="ticketBuy">이 코스로 런 패스 예약</button>
+      <button class="btn ghost" data-go="routes">다른 동네·거리로 코스 찾기</button>
       <button class="btn ghost" data-go="stations">스테이션 둘러보기</button>
       <p class="note">거리와 시설 정보는 화면 시안용 예시예요</p>
         </div>
@@ -746,6 +779,20 @@
       <p class="note">카드를 받은 친구가 다시 '일정 만들기'로 들어오며 한 바퀴가 이어져요</p>
     </section>
 
+    <!-- 편도 코스 찾기 (data/stations.json, data/courses.json) -->
+    <section class="screen" data-screen="routes" data-title="편도 코스 찾기" data-tab="course">
+      <p class="label">바람을 등지는 편도 코스</p>
+      <h2 class="title">어디서, 얼마나, 언제 달릴까요?</h2>
+      <p class="sub">고르면 바람을 등지는 방향으로 출발·도착 스테이션을 정해 드려요. 짐은 출발 스테이션에, 샤워는 도착 스테이션에서.</p>
+      <div class="card pickbox" style="margin-top:14px">
+        <p class="pick-weather" id="rtWeather"></p>
+        <div class="ofilter" id="rtForm" aria-label="코스 조건"></div>
+        <div class="map rt-map" id="rtMap"></div>
+        <div id="rtResult" aria-live="polite"><p class="ores-empty">불러오는 중…</p></div>
+      </div>
+      <p class="note">스테이션, 거리, 가로등 정보는 화면 시안용 예시예요. 예상 시간은 거리별 페이스(3km 7분, 5km 6분 30초, 8km 6분/km)에 오르막을 더해 어림했어요.</p>
+    </section>
+
     <!-- 오름 고르기 (data/oreums.json) -->
     <section class="screen" data-screen="oreums" data-title="오름 고르기" data-tab="oreum">
       <p class="label" id="oreLabel">제주 오름</p>
@@ -781,7 +828,7 @@
     <a href="report.html">설문 리포트</a>
     <a href="https://github.com/kamja521-byte/oreum-my/blob/main/docs/화면목록.md">화면 목록</a>
     <a href="https://github.com/kamja521-byte/oreum-my">GitHub</a>
-    <span class="fine">웹사이트 시안 · 날씨, 가게, 예약 정보는 모두 예시예요. 메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요. 오름 목록은 data/oreums.json에서 불러와요.</span>
+    <span class="fine">웹사이트 시안 · 날씨, 가게, 예약 정보는 모두 예시예요. 메뉴는 메뉴 구조도 A '러닝 노선도'의 순서(코스 → 스테이션 → 다음 일정)예요. 오름 목록은 data/oreums.json, 편도 코스는 data/stations.json과 data/courses.json에서 불러와요.</span>
   </div>
 </footer>
 
@@ -943,5 +990,6 @@
 <script type="module" src="js/hero3d.js"></script>
 <script type="module" src="js/drone.js"></script>
 <script type="module" src="js/oreums.js"></script>
+<script type="module" src="js/routes.js"></script>
 </body>
 </html>
