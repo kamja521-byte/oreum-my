@@ -819,7 +819,7 @@
         <div class="map rt-map" id="rtMap"></div>
         <div id="rtResult" aria-live="polite"><p class="ores-empty">불러오는 중…</p></div>
       </div>
-      <p class="note">스테이션, 거리, 가로등 정보는 화면 시안용 예시예요. 예상 시간은 거리별 페이스(3km 7분, 5km 6분 30초, 8km 6분/km)에 오르막을 더해 어림했어요.</p>
+      <p class="note">스테이션, 거리, 가로등 정보는 화면 시안용 예시예요. 예상 시간은 체력별 페이스(짧게 2.5km 7분, 보통 4km 6분 30초, 길게 8km 6분/km)에 오르막 10m당 30초를 더해 어림했어요.</p>
     </section>
 
     <!-- 짐·샤워 계획 (data/trip.json + 편도 코스 데이터) -->
@@ -948,9 +948,9 @@
 
   // 체력 수준
   const levels = {
-    beginner: ['2.5km', '17분', '3m'],
+    beginner: ['2.5km', '18분', '3m'], // 시간은 js/routes.js와 같은 페이스로 계산 (7분/km + 오르막)
     mid: ['4km', '26분', '6m'],
-    pro: ['8km', '52분', '24m']
+    pro: ['8km', '49분', '24m']
   };
   document.getElementById('actSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;

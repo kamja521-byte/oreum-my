@@ -2,7 +2,7 @@
 // 캐리어 맡기기 → 바람 등지고 달리기 → 도착 스테이션에서 캐리어 받고 샤워 → 공항까지 시간표와 비용을 만들어요.
 // 코스는 편도 코스 찾기(js/routes.js)의 findRoutes를 그대로 써요.
 
-import { findRoutes, windFromDeg } from './routes.js';
+import { findRoutes, windFromDeg, LEVELS } from './routes.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -34,7 +34,7 @@ function schedule(r, mode, ask, trip) {
 
 // 원하는 거리 → 버스 → 택시 → 더 짧은 거리 순서로, 시간 안에 들어오는 첫 계획을 골라요.
 export function makePlan(stations, courses, trip, ask) {
-  const kms = [ask.km, ...[5, 3].filter(k => k < ask.km)];
+  const kms = [ask.km, ...LEVELS.map(([km]) => km).filter(k => k < ask.km).reverse()];
   for (const km of kms) {
     const routes = findRoutes(stations, courses, { area: ask.area, km, night: false, lang: 'ko', windFrom: ask.windFrom, windMs: ask.windMs });
     for (const mode of ['bus', 'taxi']) {
@@ -64,7 +64,7 @@ function init({ areas, stations }, courses, trip, weather) {
       chipRow('checkout', '체크아웃', [[600, '10:00'], [660, '11:00'], [720, '12:00']], ask.checkout) +
       chipRow('flight', '비행기', [[840, '14:00'], [960, '16:00'], [1080, '18:00'], [1140, '19:00'], [1260, '21:00']], ask.flight) +
       chipRow('flightType', '노선', [['domestic', '국내선'], ['international', '국제선']], ask.flightType) +
-      chipRow('km', '달릴 거리', [[3, '3km'], [5, '5km'], [8, '8km']], ask.km) +
+      chipRow('km', '달릴 거리', LEVELS.map(([km, name]) => [km, `${name} ${km}km`]), ask.km) +
       chipRow('shoes', '러닝화', [[false, '챙겨 왔어요'], [true, '빌릴래요']], ask.shoes);
   }
 
@@ -82,7 +82,7 @@ function init({ areas, stations }, courses, trip, weather) {
     const before = trip.times.airportBeforeMin[ask.flightType];
     const p = makePlan(stations, courses, trip, ask);
     if (!p) {
-      out.innerHTML = `<p class="ores-empty">체크아웃부터 비행기까지 ${dur(ask.flight - ask.checkout)}이라, 이 동네에서는 3km를 달려도 씻고 공항까지 가기 어려워요. 공항에 가까운 제주시 탑동을 골라 보거나 비행기 시간을 늦춰 보세요.</p>`;
+      out.innerHTML = `<p class="ores-empty">체크아웃부터 비행기까지 ${dur(ask.flight - ask.checkout)}이라, 이 동네에서는 ${LEVELS[0][0]}km를 달려도 씻고 공항까지 가기 어려워요. 공항에 가까운 제주시 탑동을 골라 보거나 비행기 시간을 늦춰 보세요.</p>`;
       return;
     }
     const r = p.r, P = trip.prices, T = trip.times;

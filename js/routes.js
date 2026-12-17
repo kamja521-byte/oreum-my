@@ -26,9 +26,11 @@ export function windFromDeg(koName) {
 export const heading = (p, q) => ((Math.atan2(q.x - p.x, -(q.y - p.y)) * 180 / Math.PI) + 360) % 360;
 
 // ── 코스 고르기 ────────────────────────────────────────
-const TARGET_PACE = { 3: 7.0, 5: 6.5, 8: 6.0 }; // 거리 선택 = 체력, 1km당 분
+// 체력 단계 = 거리 선택 (docs/화면목록.md 2. 코스: 짧게 2.5km / 보통 4km / 길게 8km). 1km당 분
+export const LEVELS = [[2.5, '짧게'], [4, '보통'], [8, '길게']];
+const TARGET_PACE = { 2.5: 7.0, 4: 6.5, 8: 6.0 };
 
-// ask = { area, km(3|5|8), night(bool), lang('ko'|'en'|'zh'), windFrom(°), windMs }
+// ask = { area, km(2.5|4|8), night(bool), lang('ko'|'en'|'zh'), windFrom(°), windMs }
 export function findRoutes(stations, courses, ask) {
   const st = Object.fromEntries(stations.map(s => [s.id, s]));
   const toward = (ask.windFrom + 180) % 360; // 바람이 불어 가는 쪽
@@ -176,7 +178,7 @@ function chipRow(key, label, values, current) {
 function init({ areas, stations }, courses, weather) {
   const todayFrom = weather ? windFromDeg(weather.windDir) : 270;
   const todayMs = weather ? weather.windMs : 5;
-  const ask = { area: areas[0].id, km: 5, night: true, lang: 'ko', wind: 'today', windFrom: todayFrom, windMs: todayMs };
+  const ask = { area: areas[0].id, km: 4, night: true, lang: 'ko', wind: 'today', windFrom: todayFrom, windMs: todayMs };
   let selected = 0;
 
   const WIND_OPTS = [['today', `오늘 (${windName(todayFrom, 'ko')} ${todayMs}m/s)`], ['315', '북서풍'], ['45', '북동풍'], ['90', '동풍'], ['180', '남풍'], ['calm', '바람 약함']];
@@ -184,7 +186,7 @@ function init({ areas, stations }, courses, weather) {
   function drawForm() {
     $('rtForm').innerHTML =
       chipRow('area', '동네', areas.map(a => [a.id, a.name.ko]), ask.area) +
-      chipRow('km', '거리', [[3, '짧게 3km'], [5, '보통 5km'], [8, '길게 8km']], ask.km) +
+      chipRow('km', '거리', LEVELS.map(([km, name]) => [km, `${name} ${km}km`]), ask.km) +
       chipRow('night', '시간대', [[false, '☀️ 낮'], [true, '🌙 해 진 뒤']], ask.night) +
       chipRow('lang', '안내 언어', [['ko', '한국어'], ['en', 'English'], ['zh', '中文']], ask.lang) +
       chipRow('wind', '바람', WIND_OPTS, ask.wind);
