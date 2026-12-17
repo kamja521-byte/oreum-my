@@ -2,14 +2,16 @@
 // 테스트 서버(python ai-server/server.py, http://localhost:8787)로 열었을 때만 실제 AI와 대화해요.
 // 다른 곳(GitHub Pages, 8765 미리보기)에서는 지금까지처럼 시안 대화를 보여 줘요.
 //
-// 과제 두 가지: run(오늘 달릴 코스와 저녁), checkout(체크아웃 날 짐·샤워·공항 계획)
+// 과제 세 가지: run(오늘 달릴 코스와 저녁), checkout(체크아웃 날 짐·샤워·공항 계획), activity(날씨·동행에 맞춰 일정 바꾸기)
 // checkout의 시간표·코스·비용은 AI가 아니라 체크아웃 화면과 같은 코드(js/trip.js makePlan)가 계산해요.
+// activity의 활동 고르기·시간표·금액도 활동 화면과 같은 코드(js/activity.js plan, meetUp)가 계산해요.
 //
 // 흐름: 여행자가 말하면 → 꼭 필요한 조건(동네·거리·언제)이 비었으면 AI가 되묻고(최대 2번, 버튼으로 고를 수 있어요)
 //       → 조건이 다 모이면 코스와 저녁을 골라요. 바람 방향·시간·걷는 시간은 서버가 데이터로 다시 계산해요.
 
 import { makePlan, planHtml as tripPlanHtml, noPlanHtml } from './trip.js';
 import { windFromDeg, DEFAULT_RULES } from './routes.js';
+import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
 
 const AGENT_PORT = '8787';
 const $ = id => document.getElementById(id);
@@ -23,6 +25,7 @@ const chat = $('chat');
 const state = { history: [], slots: {}, asked: 0, lang: 'ko' };
 let AREAS = [];
 let DATA = null; // 체크아웃 계획에 쓰는 stations, courses, trip, weather, rules
+let ACT = null;  // 활동 바꾸기에 쓰는 데이터 (js/activity.js와 같은 모양)
 const toMin = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
 const KINDS = ['시장', '해산물', '고기·국수', '카페·디저트', '가볍게'];
 
@@ -32,16 +35,24 @@ const T = {
     area: '어느 동네', km: '얼마나', time: '언제', dinner: '달린 뒤 저녁', party: '몇 명',
     flight: '비행기 출발 (다른 시각은 직접 적어 주세요)', flightType: '노선', checkout: '체크아웃', shoes: '러닝화',
     typeOpt: { domestic: '국내선', international: '국제선' }, shoesOpt: { false: '챙겨 왔어요', true: '빌릴래요' },
+    who: '누구와', kid: '아이 나이', stroller: '유모차', wants: '하고 싶은 것 (여러 개 골라도 돼요)', start: '나설 때', hours: '쓸 시간',
+    whoOpt: { solo: '혼자', pair: '커플·친구', family: '아이와 가족' }, kidOpt: { '0-3': '0~3살', '4-7': '4~7살', '8-12': '8~12살' },
+    strollerOpt: { true: '끌고 가요', false: '없어요' }, wantOpt: { run: '🏃 달리기', walk: '🚶 걷기·오름', sea: '🏖️ 바다 물놀이' },
+    startOpt: { 10: '오전 10시', 14: '오후 2시', 16: '오후 4시' }, hoursOpt: { 1.5: '1시간 반', 2: '2시간', 3: '3시간', 4: '반나절' },
     kmOpt: { 2.5: '짧게 2.5km', 4: '보통 4km', 8: '길게 8km' }, timeOpt: { day: '낮에', night: '해 진 뒤' },
     noDinner: '저녁은 괜찮아요', partyOpt: { 1: '혼자', 2: '둘', 3: '셋 이상' },
     kind: { '시장': '시장', '해산물': '해산물', '고기·국수': '고기·국수', '카페·디저트': '카페·디저트', '가볍게': '가볍게' },
     send: '이대로 짜 주세요', any: '알아서 짜 주세요', anyMsg: '나머지는 알아서 짜 주세요',
-    hello: '안녕하세요! 오늘 어디서, 얼마나 달리고 싶은지 편하게 말해 주세요. 떠나는 날 비행기 타기 전에 달리고 싶다면 그것도 짜 드려요. 빠진 조건은 제가 여쭤볼게요. 어느 언어로 말해도 돼요.'
+    hello: '안녕하세요! 오늘 어디서, 얼마나 달리고 싶은지 편하게 말해 주세요. 떠나는 날 비행기 타기 전 계획도, 비 오는 날이나 아이·친구와 함께할 활동도 짜 드려요. 빠진 조건은 제가 여쭤볼게요. 어느 언어로 말해도 돼요.'
   },
   en: {
     area: 'Where', km: 'How far', time: 'When', dinner: 'Dinner after', party: 'How many',
     flight: 'Flight time (or type another time)', flightType: 'Flight type', checkout: 'Check-out', shoes: 'Running shoes',
     typeOpt: { domestic: 'Domestic', international: 'International' }, shoesOpt: { false: 'I have mine', true: 'Rent a pair' },
+    who: 'With whom', kid: "Child's age", stroller: 'Stroller', wants: 'What you want to do (pick any)', start: 'Start', hours: 'Time you have',
+    whoOpt: { solo: 'Just me', pair: 'Couple / friends', family: 'Family with kids' }, kidOpt: { '0-3': '0-3 yrs', '4-7': '4-7 yrs', '8-12': '8-12 yrs' },
+    strollerOpt: { true: 'Bringing one', false: 'No stroller' }, wantOpt: { run: '🏃 Run', walk: '🚶 Walk / oreum', sea: '🏖️ Beach & water' },
+    startOpt: { 10: '10 am', 14: '2 pm', 16: '4 pm' }, hoursOpt: { 1.5: '1.5 hours', 2: '2 hours', 3: '3 hours', 4: 'Half a day' },
     kmOpt: { 2.5: 'Short 2.5km', 4: 'Easy 4km', 8: 'Long 8km' }, timeOpt: { day: 'Daytime', night: 'After sunset' },
     noDinner: 'No dinner', partyOpt: { 1: 'Just me', 2: 'Two', 3: 'Three or more' },
     kind: { '시장': 'Market', '해산물': 'Seafood', '고기·국수': 'Meat & noodles', '카페·디저트': 'Cafe & dessert', '가볍게': 'Light bite' },
@@ -51,6 +62,10 @@ const T = {
     area: '哪一區', km: '跑多遠', time: '什麼時候', dinner: '跑完晚餐', party: '幾個人',
     flight: '班機起飛（其他時間請直接輸入）', flightType: '航線', checkout: '退房', shoes: '跑鞋',
     typeOpt: { domestic: '國內線', international: '國際線' }, shoesOpt: { false: '自己有帶', true: '要租' },
+    who: '和誰', kid: '孩子年齡', stroller: '嬰兒車', wants: '想做什麼（可複選）', start: '出發時間', hours: '可用時間',
+    whoOpt: { solo: '一個人', pair: '情侶・朋友', family: '帶孩子的家庭' }, kidOpt: { '0-3': '0~3歲', '4-7': '4~7歲', '8-12': '8~12歲' },
+    strollerOpt: { true: '有帶', false: '沒有' }, wantOpt: { run: '🏃 跑步', walk: '🚶 散步・登山丘', sea: '🏖️ 海邊玩水' },
+    startOpt: { 10: '上午10點', 14: '下午2點', 16: '下午4點' }, hoursOpt: { 1.5: '1個半小時', 2: '2小時', 3: '3小時', 4: '半天' },
     kmOpt: { 2.5: '短 2.5km', 4: '一般 4km', 8: '長 8km' }, timeOpt: { day: '白天', night: '日落後' },
     noDinner: '不用晚餐', partyOpt: { 1: '一個人', 2: '兩個人', 3: '三人以上' },
     kind: { '시장': '市場', '해산물': '海鮮', '고기·국수': '肉與麵', '카페·디저트': '咖啡甜點', '가볍게': '輕食' },
@@ -70,6 +85,12 @@ function options(key, L) {
   if (key === 'checkout') return ['10:00', '11:00', '12:00'].map(k => [k, k]);
   if (key === 'flightType') return ['domestic', 'international'].map(k => [k, t.typeOpt[k]]);
   if (key === 'shoes') return [false, true].map(k => [k, t.shoesOpt[k]]);
+  if (key === 'who') return ['solo', 'pair', 'family'].map(k => [k, t.whoOpt[k]]);
+  if (key === 'kid') return ['0-3', '4-7', '8-12'].map(k => [k, t.kidOpt[k]]);
+  if (key === 'stroller') return [true, false].map(k => [k, t.strollerOpt[k]]);
+  if (key === 'wants') return ['run', 'walk', 'sea'].map(k => [k, t.wantOpt[k]]);
+  if (key === 'start') return [10, 14, 16].map(k => [k, t.startOpt[k]]);
+  if (key === 'hours') return [1.5, 2, 3, 4].map(k => [k, t.hoursOpt[k]]);
   return [];
 }
 
@@ -77,7 +98,9 @@ function options(key, L) {
 function applyPick(key, v) {
   const s = state.slots;
   if (key === 'km' || key === 'party') s[key] = Number(v);
-  else if (key === 'shoes') s.shoes = v === 'true';
+  else if (key === 'shoes' || key === 'stroller') s[key] = v === 'true';
+  else if (key === 'start' || key === 'hours') s[key] = Number(v);
+  else if (key === 'wants') s.wants = [].concat(v);
   else if (key === 'dinner') {
     if (v === 'none') { s.dinner = 'none'; delete s.kinds; }
     else { s.dinner = 'want'; s.kinds = [v]; }
@@ -89,6 +112,16 @@ function slotSummary(slots, assumed = []) {
   const a = AREAS.find(x => x.id === slots.area);
   const mark = k => assumed.includes(k) ? '<em>(기본값)</em>' : '';
   const parts = [];
+  if (slots.task === 'activity') {
+    const k = T.ko;
+    if (slots.area) parts.push(`📍 ${esc(a ? a.name.ko : slots.area)}${mark('area')}`);
+    if (slots.who) parts.push(`👥 ${k.whoOpt[slots.who]}${slots.who === 'family' && slots.kid ? ` (${k.kidOpt[slots.kid]}${slots.stroller ? ' · 유모차' : ''})` : ''}${mark('who')}`);
+    if (slots.wants?.length) parts.push(`${slots.wants.map(w => k.wantOpt[w]).join(', ')}${slots.split ? ' · 나눠 갔다 만나기' : ''}${mark('wants')}`);
+    if (slots.sky && slots.sky !== 'today') parts.push({ rain: '☔ 비', strong: '💨 센 바람', storm: '🌪️ 강풍' }[slots.sky]);
+    if (slots.start) parts.push(`🕑 ${Math.floor(slots.start)}시${slots.start % 1 ? ' 반' : ''}부터${mark('start')}`);
+    if (slots.hours) parts.push(`⏳ ${k.hoursOpt[slots.hours]}${mark('hours')}`);
+    return parts.length ? `<p class="ag-slots" aria-label="알아들은 조건">${parts.join('<span>·</span>')}</p>` : '';
+  }
   if (slots.task === 'checkout') {
     if (slots.area) parts.push(`🏨 ${esc(a ? a.name.ko : slots.area)} 숙소${mark('area')}`);
     if (slots.checkout) parts.push(`🧳 ${esc(slots.checkout)} 체크아웃${mark('checkout')}`);
@@ -142,6 +175,14 @@ function wireAsk(el, a) {
   el.querySelectorAll('.ag-ask').forEach(g => {
     g.addEventListener('click', e => {
       const b = e.target.closest('.ag-chip'); if (!b || b.disabled) return;
+      if (g.dataset.key === 'wants') { // 하고 싶은 것은 여러 개 골라요
+        b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+        const on = [...g.querySelectorAll('.ag-chip[aria-pressed="true"]')];
+        if (on.length) picks.wants = { v: on.map(x => x.dataset.v), label: on.map(x => x.textContent).join(', ') };
+        else delete picks.wants;
+        if (sendBtn) sendBtn.disabled = !Object.keys(picks).length;
+        return;
+      }
       g.querySelectorAll('.ag-chip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       picks[g.dataset.key] = { v: b.dataset.v, label: b.textContent };
       if (sendBtn) sendBtn.disabled = false;
@@ -215,6 +256,39 @@ function checkoutHtml(a) {
   return parts.join('');
 }
 
+// ── 날씨·동행에 맞춘 활동 ────────────────────────────────
+// AI가 모은 조건으로, 활동 화면과 같은 plan(나눠 가기는 meetUp)이 고르고 계산해요.
+function activityHtml(a) {
+  const s = a.slots;
+  const parts = [slotSummary(s, a.assumed), `<p class="ag-reply">${esc(a.reply)}</p>`];
+  if (!ACT) {
+    parts.push('<p class="backup">활동 데이터를 불러오지 못했어요. 날씨·동행별 활동 화면에서 다시 해 주세요.</p>');
+  } else {
+    const w0 = ACT.weather || {}, R = ACT.rules;
+    const w = {
+      today: { rain: (w0.rainChance ?? 0) >= R.rainChance, windMs: w0.windMs ?? 5 },
+      rain: { rain: true, windMs: 5 }, strong: { rain: false, windMs: 10 }, storm: { rain: true, windMs: 16 }
+    }[s.sky || 'today'];
+    const month = ACT.weather?.date ? Number(ACT.weather.date.slice(5, 7)) : 12;
+    const q = { area: s.area, who: s.who, kid: s.kid || 'none', stroller: s.who === 'family' && !!s.stroller,
+      start: s.start, hours: s.hours, wants: s.wants, rain: w.rain, windMs: w.windMs, month };
+    const r = activityPlan(ACT, q);
+    const m = s.split ? meetUp(ACT, q) : null;
+    const box = [alertHtml(r, w, R)];
+    if (m) box.push(meetHtml(m, ACT, q));
+    else {
+      if (s.split) box.push('<p class="rt-alert soft">오늘 날씨나 시간으로는 한 사람은 달리고 한 사람은 걸어서 같은 스테이션에서 만나는 계획이 없어요. 둘이 함께 할 수 있는 활동으로 골랐어요.</p>');
+      box.push(r.picks.length ? pickHtml(r.picks[0], ACT, q, '오늘 이렇게 해 보세요') : `<p class="backup">${s.start}시에 나서서 쓸 시간 안에 다녀오고 씻을 수 있는 활동을 찾지 못했어요. 쓸 시간을 늘리거나 나설 때를 앞당겨 말해 주세요.</p>`);
+      if (r.picks.length > 1) box.push(`<p class="pick-head">이런 활동도 맞아요</p><ul class="ag-alts">${r.picks.slice(1).map(x => `<li>${x.icon} ${esc(x.name)} · ${esc(ACT.st[x.station].name.ko)}에서 씻어요</li>`).join('')}</ul>`);
+    }
+    box.push(outListHtml(r));
+    parts.push(`<div class="ag-trip">${box.join('')}</div>`);
+  }
+  if (a.notes?.length) parts.push(`<p class="backup">${a.notes.map(esc).join('<br>')}</p>`);
+  parts.push(`<p class="ag-meta">AI는 조건만 모았어요 · 활동 고르기·시간표·금액은 날씨·동행별 활동 화면과 같은 계산으로 data/에서 만들었어요 · 그림은 AI로 만든 이미지예요 · ${a.seconds}초</p>`);
+  return parts.join('');
+}
+
 // ── 주고받기 ─────────────────────────────────────────────
 function meBubble(text) {
   const me = document.createElement('div'); me.className = 'bubble me'; me.textContent = text;
@@ -249,7 +323,7 @@ async function askAgent(text) {
       wireAsk(bubble('ai ag-answer', askHtml(a)), a);
     } else {
       state.asked = 0; // 조건이 다 모였으니, 다음 말(예: "비 온대, 바꿔 줘")은 새로 고치는 요청이에요
-      bubble('ai ag-answer', a.task === 'checkout' ? checkoutHtml(a) : planHtml(a));
+      bubble('ai ag-answer', a.task === 'checkout' ? checkoutHtml(a) : a.task === 'activity' ? activityHtml(a) : planHtml(a));
     }
   } catch {
     wait.remove();
@@ -278,11 +352,14 @@ if (location.port === AGENT_PORT) {
         get('data/weather.json').catch(() => null), get('data/weather_rules.json').catch(() => DEFAULT_RULES)]);
       AREAS = st.areas;
       DATA = { stations: st.stations, courses: co.courses, trip, weather, rules };
+      const [A, oreums, pass] = await Promise.all([get('data/activities.json'), get('data/oreums.json'), get('data/pass.json')]);
+      ACT = { A, oreums, courses: co.courses, areas: st.areas, st: Object.fromEntries(st.stations.map(x => [x.id, x])),
+        pass, weather, rules, windDir: weather?.windDir ?? '서풍' };
     } catch { AREAS = AREAS || []; }
     window.askAgent = askAgent; // index.html의 대화 send()가 이 함수를 불러요
     const note = document.createElement('p');
     note.className = 'ag-on';
-    note.innerHTML = '🧪 AI 테스트 서버에 연결됐어요. 오늘 달릴 코스·저녁도, 체크아웃 날 짐·샤워·공항 계획도 대화로 짜요. 빠진 조건은 AI가 되물어요. <button type="button" class="ag-reset">처음부터 다시</button>';
+    note.innerHTML = '🧪 AI 테스트 서버에 연결됐어요. 오늘 달릴 코스·저녁, 체크아웃 날 짐·샤워·공항 계획, 날씨·동행에 맞춘 활동까지 대화로 짜요. 빠진 조건은 AI가 되물어요. <button type="button" class="ag-reset">처음부터 다시</button>';
     note.querySelector('.ag-reset').addEventListener('click', startOver);
     chat.prepend(note);
     startOver(); // 시안 대화는 지우고 새 대화로 시작해요

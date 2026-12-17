@@ -182,7 +182,94 @@ export function plan(D, ask) {
   const swapped = ask.wants.filter(w => !ok.some(a => WANT_OF[a.kind] === w));
   // 뺀 활동은 하고 싶다고 고른 종류만 보여 줘요 (고르지 않은 달리기까지 늘어놓지 않게)
   const out = all.filter(a => a.out && (a.kind === 'indoor' || ask.wants.includes(WANT_OF[a.kind])));
-  return { W, picks, out, swapped, count: ok.length };
+  return { W, picks, out, swapped, count: ok.length, ok };
+}
+
+// ── 둘이 체력이 다를 때: 나눠 갔다가 같은 스테이션에서 만나기 ──────
+// 한 사람은 달리고, 한 사람은 걷거나 오름에 올라요. 두 사람 다 같은 스테이션에서 씻고 만나요.
+// 사람마다 혼자 기준(who: solo)으로 따져서 금액이 1인분씩 맞게 나와요.
+export function meetUp(D, ask) {
+  const solo = { ...ask, who: 'solo', stroller: false };
+  const runs = plan(D, { ...solo, wants: ['run'] }).ok.filter(a => a.kind === 'run');
+  const walks = plan(D, { ...solo, wants: ['walk'] }).ok.filter(a => a.kind === 'walk' || a.kind === 'oreum');
+  const end = a => a.rows[a.rows.length - 1][0];
+  let best = null;
+  for (const r of runs) for (const w of walks) {
+    if (r.station !== w.station) continue;
+    const gap = Math.abs(end(r) - end(w));
+    const score = r.score + w.score - gap / 15;
+    if (!best || score > best.score) best = { run: r, walk: w, score, station: r.station, meetAt: Math.max(end(r), end(w)), gap, early: end(r) < end(w) ? 'run' : 'walk' };
+  }
+  return best ? { ...best, sum: best.run.sum + best.walk.sum } : null;
+}
+
+// ── 결과 그리기 (대화 화면 js/agent.js도 같이 써요) ──────────────
+// 고른 활동 하나: 그림, 소개, 시간표, 장비·금액
+export function pickHtml(p, D, q, label) {
+  const s = D.st[p.station];
+  const strollerTxt = p.stroller === true ? '○ 끝까지' : p.stroller === 'partial' ? '△ 일부' : '× 못 가요';
+  return `
+    <div class="rt-main">
+      ${picture(p, D.A.rules, true)}
+      <p class="label">${esc(label)} · ${KIND[p.kind]}</p>
+      <h3 class="rt-title">${p.icon} ${esc(p.name)}</h3>
+      <p class="ac-intro">${esc(p.intro)}</p>
+      <div class="rt-stats">
+        <div><b>${dur(p.total)}</b><small>샤워까지</small></div>
+        <div><b>${p.km ? `${p.km}km` : '–'}</b><small>걷거나 달리는 길</small></div>
+        <div><b>${strollerTxt}</b><small>유모차</small></div>
+        <div><b>${p.kind === 'indoor' ? '○ 실내' : p.rainOk ? '○ 괜찮아요' : '× 쉬어요'}</b><small>비 오는 날</small></div>
+      </div>
+      <ul class="rt-why">${p.why.map(t => `<li class="ok">${esc(t)}</li>`).join('')}${p.warn.map(t => `<li class="warn">${esc(t)}</li>`).join('')}</ul>
+      <ol class="tl">${p.rows.map(([t, ic, title, sub]) => `
+        <li><time>${hm(t)}</time><span class="tl-ic" aria-hidden="true">${ic}</span><div><strong>${esc(title)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</div></li>`).join('')}
+      </ol>
+      <div class="tp-cost">
+        ${p.cost.map(([k, v]) => `<div><span>${esc(k)}</span><b>${won(v)}</b></div>`).join('')}
+        <div class="sum"><span>${{ solo: '혼자', pair: '두 사람', family: '어른 2 · 아이 1', one: '이 사람' }[q.who]} 합계</span><b>${won(p.sum)}</b></div>
+      </div>
+      ${p.missing.length ? `<p class="pick-weather" style="margin-top:8px">${esc(s.name.ko)}엔 ${esc(p.missing.join(', '))}이(가) 없어요. 챙겨 가요.</p>` : ''}
+      <button class="btn" data-dinner="${esc(p.station)}" data-rain="${q.rain}">🍽️ 씻고 ${esc(s.name.ko)} 근처 저녁 일정 잇기</button>
+      ${p.kind === 'run' ? `<button class="btn ghost" data-go="routes">🏃 편도 코스에서 자세히 보기</button>` : ''}
+      ${p.kind === 'oreum' ? `<button class="btn ghost" data-go="oreums">⛰️ 다른 오름도 보기</button>` : ''}
+      <button class="btn ghost" data-go="pass">🎟️ ${esc(s.name.ko)} 런 패스 고르기</button>
+    </div>`;
+}
+
+// 나눠 갔다가 만나는 계획 (meetUp 결과)
+export function meetHtml(m, D, q) {
+  const s = D.st[m.station];
+  const one = { ...q, who: 'one' };
+  const early = m.gap >= 10 ? `<li class="ok">${m.early === 'run' ? '달리는' : '걷는'} 사람이 ${dur(m.gap)} 먼저 끝나요. 그만큼 늦게 나서거나 스테이션 카페에서 쉬어요</li>` : '';
+  return `
+    <div class="rt-main">
+      <p class="label">나눠 갔다가 만나기 · 두 사람</p>
+      <h3 class="rt-title">🤝 ${hm(m.meetAt)} ${esc(s.name.ko)}에서 만나요</h3>
+      <ul class="rt-why">
+        <li class="ok">한 사람은 ${esc(m.run.name)}, 한 사람은 ${esc(m.walk.name)}</li>
+        <li class="ok">둘 다 ${esc(s.name.ko)}에서 씻고 같이 저녁을 먹으러 가요</li>${early}
+      </ul>
+      <div class="tp-cost">
+        <div><span>🏃 달리는 사람</span><b>${won(m.run.sum)}</b></div>
+        <div><span>🚶 걷는 사람</span><b>${won(m.walk.sum)}</b></div>
+        <div class="sum"><span>두 사람 합계</span><b>${won(m.sum)}</b></div>
+      </div>
+    </div>` + pickHtml(m.run, D, one, '🏃 달리는 사람') + pickHtml(m.walk, D, one, '🚶 걷는 사람');
+}
+
+// 비·강풍이라 바꾼 이유
+export function alertHtml(r, w, R) {
+  let alert = '';
+  if (r.W.stop) alert = `<p class="rt-alert">🌪️ 바람이 ${w.windMs}m/s로 아주 세요(${R.windStop}m/s 이상). 바다·오름·달리기는 쉬고 지붕 아래 활동으로 바꿨어요.</p>`;
+  else if (r.swapped.length) alert = `<p class="rt-alert soft">${r.W.rain ? '☔ 비 예보라 ' : r.W.strong ? '💨 바람이 세서 ' : ''}${r.swapped.map(x => WANT_NAME[x]).join(', ')} 대신 ${r.W.rain || r.W.strong ? '날씨에' : '동행에'} 맞는 활동으로 바꿨어요. 이유는 아래 "이번엔 뺀 활동"에 있어요.</p>`;
+  else if (r.W.rain || r.W.strong) alert = `<p class="rt-alert soft">${r.W.rain ? '☔ 비 예보라 젖거나 미끄러운 길을' : '💨 바람이 세서 탁 트인 길을'} 뒤로 미뤘어요.</p>`;
+  return alert;
+}
+
+// 이번엔 뺀 활동
+export function outListHtml(r) {
+  if (!r.out.length) return '';
+  return `<div class="backup"><b>이번엔 뺀 활동</b><ul class="ac-out">${r.out.slice(0, 6).map(a => `<li>${a.icon} ${esc(a.name)} — ${esc(a.out)}</li>`).join('')}${r.out.length > 6 ? `<li>그 밖에 ${r.out.length - 6}개</li>` : ''}</ul></div>`;
 }
 
 // ── 화면 ──────────────────────────────────────────────
@@ -249,48 +336,18 @@ function init(D) {
     const r = plan(D, q);
     const R = D.rules;
     last = { r, q, w };
-    let alert = '';
-    if (r.W.stop) alert = `<p class="rt-alert">🌪️ 바람이 ${w.windMs}m/s로 아주 세요(${R.windStop}m/s 이상). 바다·오름·달리기는 쉬고 지붕 아래 활동으로 바꿨어요.</p>`;
-    else if (r.swapped.length) alert = `<p class="rt-alert soft">${r.W.rain ? '☔ 비 예보라 ' : r.W.strong ? '💨 바람이 세서 ' : ''}${r.swapped.map(x => WANT_NAME[x]).join(', ')} 대신 ${r.W.rain || r.W.strong ? '날씨에' : '동행에'} 맞는 활동으로 바꿨어요. 이유는 아래 "이번엔 뺀 활동"에 있어요.</p>`;
-    else if (r.W.rain || r.W.strong) alert = `<p class="rt-alert soft">${r.W.rain ? '☔ 비 예보라 젖거나 미끄러운 길을' : '💨 바람이 세서 탁 트인 길을'} 뒤로 미뤘어요.</p>`;
+    const alert = alertHtml(r, w, R);
     if (!r.picks.length) {
       $('acResult').innerHTML = alert + emptyHtml({
         title: '오늘 조건에 맞는 활동이 없어요',
         why: `${ask.start}시에 나서서 ${ask.hours}시간 안에 다녀오고 씻을 수 있는 활동을 찾지 못했어요.`,
         tips: ['쓸 시간을 늘려 보세요', '나설 때를 앞당겨 보세요 (문 닫는 시간에 걸린 곳이 있어요)', '하고 싶은 것을 하나 더 골라 보세요'],
-        extra: outList(r)
+        extra: outListHtml(r)
       });
       return;
     }
     const p = r.picks[Math.min(pickIdx, r.picks.length - 1)];
-    const s = D.st[p.station];
-    const strollerTxt = p.stroller === true ? '○ 끝까지' : p.stroller === 'partial' ? '△ 일부' : '× 못 가요';
-    const main = `
-      <div class="rt-main">
-        ${picture(p, D.A.rules, true)}
-        <p class="label">${pickIdx === 0 ? '오늘 이렇게 해 보세요' : '다른 활동'} · ${KIND[p.kind]}</p>
-        <h3 class="rt-title">${p.icon} ${esc(p.name)}</h3>
-        <p class="ac-intro">${esc(p.intro)}</p>
-        <div class="rt-stats">
-          <div><b>${dur(p.total)}</b><small>샤워까지</small></div>
-          <div><b>${p.km ? `${p.km}km` : '–'}</b><small>걷거나 달리는 길</small></div>
-          <div><b>${strollerTxt}</b><small>유모차</small></div>
-          <div><b>${p.kind === 'indoor' ? '○ 실내' : p.rainOk ? '○ 괜찮아요' : '× 쉬어요'}</b><small>비 오는 날</small></div>
-        </div>
-        <ul class="rt-why">${p.why.map(t => `<li class="ok">${esc(t)}</li>`).join('')}${p.warn.map(t => `<li class="warn">${esc(t)}</li>`).join('')}</ul>
-        <ol class="tl">${p.rows.map(([t, ic, title, sub]) => `
-          <li><time>${hm(t)}</time><span class="tl-ic" aria-hidden="true">${ic}</span><div><strong>${esc(title)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</div></li>`).join('')}
-        </ol>
-        <div class="tp-cost">
-          ${p.cost.map(([k, v]) => `<div><span>${esc(k)}</span><b>${won(v)}</b></div>`).join('')}
-          <div class="sum"><span>${{ solo: '혼자', pair: '두 사람', family: '어른 2 · 아이 1' }[ask.who]} 합계</span><b>${won(p.sum)}</b></div>
-        </div>
-        ${p.missing.length ? `<p class="pick-weather" style="margin-top:8px">${esc(s.name.ko)}엔 ${esc(p.missing.join(', '))}이(가) 없어요. 챙겨 가요.</p>` : ''}
-        <button class="btn" data-dinner="${esc(p.station)}" data-rain="${q.rain}">🍽️ 씻고 ${esc(s.name.ko)} 근처 저녁 일정 잇기</button>
-        ${p.kind === 'run' ? `<button class="btn ghost" data-go="routes">🏃 편도 코스에서 자세히 보기</button>` : ''}
-        ${p.kind === 'oreum' ? `<button class="btn ghost" data-go="oreums">⛰️ 다른 오름도 보기</button>` : ''}
-        <button class="btn ghost" data-go="pass">🎟️ ${esc(s.name.ko)} 런 패스 고르기</button>
-      </div>`;
+    const main = pickHtml(p, D, q, pickIdx === 0 ? '오늘 이렇게 해 보세요' : '다른 활동');
     const others = r.picks.map((a, i) => [a, i]).filter(([, i]) => i !== Math.min(pickIdx, r.picks.length - 1));
     const list = others.length ? `
       <p class="pick-head">이런 활동도 맞아요</p>
@@ -301,12 +358,7 @@ function init(D) {
           <p class="intro">${esc(a.intro)}</p>
           <button class="more" data-ac-pick="${i}">이 활동으로 시간표 보기 →</button>
         </div></li>`).join('')}</ol>` : '';
-    $('acResult').innerHTML = alert + main + list + outList(r);
-  }
-
-  function outList(r) {
-    if (!r.out.length) return '';
-    return `<div class="backup"><b>이번엔 뺀 활동</b><ul class="ac-out">${r.out.slice(0, 6).map(a => `<li>${a.icon} ${esc(a.name)} — ${esc(a.out)}</li>`).join('')}${r.out.length > 6 ? `<li>그 밖에 ${r.out.length - 6}개</li>` : ''}</ul></div>`;
+    $('acResult').innerHTML = alert + main + list + outListHtml(r);
   }
 
   // 다른 화면에서 날씨를 이어 받아 열어요: data-activity="동네|날씨"

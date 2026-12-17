@@ -8,6 +8,8 @@
   다 모이면 코스와 저녁(type plan). 2번 물은 뒤에는 기본값으로 채워 바로 골라요.
 - 체크아웃 날 계획(task checkout)은 비행기 시각·노선이 없으면 몇 번이든 다시 물어요(짐작 금지).
   조건이 모이면 시간표는 화면이 체크아웃 화면과 같은 코드(js/trip.js makePlan)로 계산해요.
+- 날씨·동행에 맞춘 활동(task activity)도 AI는 조건만 모으고, 활동 고르기·시간표·금액은
+  활동 화면과 같은 코드(js/activity.js plan, 나눠 갔다 만나기는 meetUp)가 계산해요.
 - 바람 방향, 예상 시간, 걷는 시간, 강풍·밤길·비 주의는 AI 답을 믿지 않고 서버가 데이터로 다시 계산해요.
 - 질문마다 이 컴퓨터의 Claude Code(claude 명령)를 하위 에이전트로 한 번 띄워요.
   하위 에이전트는 prompts/system-prompt.md를 지시로 받고, data/ 의 JSON만 보고 답해요.
@@ -45,6 +47,8 @@ TASKS = {
     'checkout': {'ask': ('flight', 'flightType', 'area', 'checkout', 'km', 'shoes'),
                  'required': ('flight', 'flightType', 'area'), 'hard': ('flight', 'flightType')},
 }
+TASKS['activity'] = {'ask': ('area', 'who', 'kid', 'stroller', 'wants', 'start', 'hours'),
+                     'required': ('area', 'who', 'wants'), 'hard': ()}
 ASK_KEYS = TASKS['run']['ask']
 REQUIRED = TASKS['run']['required']
 HARD_ASK = {
@@ -106,6 +110,31 @@ def clean_slots(raw, data):
         out['flightType'] = raw['flightType']
     if isinstance(raw.get('shoes'), bool):
         out['shoes'] = raw['shoes']
+    # activity: 날씨·동행에 맞춰 일정 바꾸기
+    if raw.get('who') in ('solo', 'pair', 'family'):
+        out['who'] = raw['who']
+    if raw.get('kid') in ('0-3', '4-7', '8-12'):
+        out['kid'] = raw['kid']
+    for k in ('stroller', 'split'):
+        if isinstance(raw.get(k), bool):
+            out[k] = raw[k]
+    wants = [w for w in (raw.get('wants') or []) if w in ('run', 'walk', 'sea')] if isinstance(raw.get('wants'), list) else []
+    if wants:
+        out['wants'] = list(dict.fromkeys(wants))
+    if raw.get('sky') in ('today', 'rain', 'strong', 'storm'):
+        out['sky'] = raw['sky']
+    try:
+        start = float(raw.get('start'))
+        if 6 <= start <= 20:
+            out['start'] = round(start * 2) / 2
+    except (TypeError, ValueError):
+        pass
+    try:
+        hours = float(raw.get('hours'))
+        if hours > 0:
+            out['hours'] = min((1.5, 2, 3, 4), key=lambda h: abs(h - hours))
+    except (TypeError, ValueError):
+        pass
     return out
 
 
@@ -297,6 +326,12 @@ def answer(message, data, client_slots, history, asked):
             return {'type': 'ask', 'task': task, 'lang': lang, 'reply': reply,
                     'ask': list(dict.fromkeys(hard + asks)), 'slots': merged, 'counted': True}, cost
 
+        if task == 'activity' and merged.get('who') == 'family' and 'kid' not in merged:
+            missing.append('kid')  # 아이 나이는 가족일 때 꼭 필요해요
+            if raw.get('type') == 'ask' and 'kid' not in asks:
+                asks.append('kid')
+        if task == 'activity' and merged.get('who') != 'family':
+            asks = [k for k in asks if k not in ('kid', 'stroller')]
         if raw.get('type') == 'ask' and asked < MAX_ASKS:
             if task == 'run' and merged.get('dinner') != 'want':
                 asks = [k for k in asks if k != 'party']
@@ -322,6 +357,26 @@ def answer(message, data, client_slots, history, asked):
                     'slots': merged, 'assumed': assumed, 'notes': notes,
                     'weather': {'windDir': W.get('windDir'), 'windMs': W.get('windMs'), 'rainChance': W.get('rainChance'),
                                 'rain': bool(merged.get('rain')) or W.get('rainChance', 0) >= data['weather_rules']['rainChance']}}, cost
+
+        if task == 'activity':
+            # 어떤 활동을 고를지, 시간표, 금액은 화면이 활동 화면과 같은 코드(js/activity.js plan, meetUp)로 계산해요
+            nxt = now_kst().hour + 1
+            defaults = {'area': 'jeju-city', 'who': 'solo', 'wants': ['walk'], 'sky': 'today',
+                        'start': min(max(nxt, 6), 20), 'hours': 2}
+            if merged.get('who') == 'family':
+                defaults['kid'] = '4-7'
+            assumed = [k for k in defaults if k not in merged and k != 'sky']
+            for k, v in defaults.items():
+                merged.setdefault(k, v)
+            if merged['who'] == 'family':
+                merged.setdefault('stroller', merged['kid'] == '0-3')
+            else:
+                merged.pop('kid', None)
+                merged['stroller'] = False
+            if merged['who'] != 'pair' or not {'run', 'walk'} <= set(merged['wants']):
+                merged['split'] = False
+            return {'type': 'plan', 'task': 'activity', 'lang': lang, 'reply': raw.get('reply', ''),
+                    'slots': merged, 'assumed': assumed, 'notes': []}, cost
 
         merged.setdefault('area', 'jeju-city')
         merged.setdefault('km', 4)
