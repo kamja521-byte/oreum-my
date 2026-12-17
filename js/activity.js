@@ -32,7 +32,7 @@ function candidates(D, ask) {
       moveMin: n.moveMin, move: n.move, minutes: o.climbMinutes * 2, km: null,
       stroller: o.strollerOk, slope: `난이도 ${o.difficulty}, 오르는 데 ${o.climbMinutes}분`,
       rainOk: o.rainyDayOk, rainNote: o.rainyNote, exposed: true, kidMinAge: o.difficulty === '어려움' ? 8 : 0,
-      gear: [], intro: o.intro, companions: o.companions, difficulty: o.difficulty, oreumId: o.id
+      image: n.image, gear: [], intro: o.intro, companions: o.companions, difficulty: o.difficulty, oreumId: o.id
     });
   }
   // 달리기는 그 동네 편도 코스에서: 바람을 더 등지는 쪽으로 달려요

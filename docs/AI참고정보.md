@@ -117,7 +117,7 @@
 | 시간 | 짐 맡기기 5분 + 이동(왕복) + 활동 + 샤워 25분이 쓸 시간 안이어야 함. 쓸 시간의 절반 넘게 쓰면 +2, 35% 아래면 −2. 샤워가 스테이션 문 닫기 전에 끝나야 함 | `evaluate` |
 | 하고 싶은 것 | 고른 종류 +6(제철 물놀이는 +3 더), 고르지 않은 바깥 활동 −2. "걷기·오름"은 걷기와 오름 둘 다 | `WANT_OF` |
 | 금액 | 가족이고 가족 샤워실이 있으면 사물함 5,000원 + 가족 샤워실 10,000원, 아니면 런 패스 × 인원. 달리기는 런 패스 × 인원 + 짐 이동. 장비는 스테이션에 있는 것만 더하고 없으면 "챙겨 가요". 택시는 data/pass.json 택시 어림 기준으로 왕복. 가족은 어른 2·아이 1 기준 | `evaluate` |
-| 그림 | 활동마다 [images/activities](../images/activities)의 501×501 그림. 달리기는 `run-default.png` 하나를 같이 씀. 이 그림들에는 오른쪽 아래에 작게 "AI로 만든 이미지"라고 표시. 그림이 없는 오름 9곳과 파일을 못 불러온 경우는 프로젝트 색(남색·노을 주황·모래색)으로 그린 `default.svg`를 표시 없이 보여 줌. 그림은 Gemini로 만든 2×2 원본([images/sheets](../images/sheets) group-1~4)을 흰 선 안쪽에서 잘랐고, 오른쪽 아래 칸에 Gemini의 반투명 ✦ 표시가 있음 | `rules.runImage`, `rules.defaultImage`, `rules.aiImageLabel`, `picture` |
+| 그림 | 활동마다 [images/activities](../images/activities)의 501×501 그림. 달리기는 `run-default.png` 하나를 같이 씀. 이 그림들에는 오른쪽 아래에 작게 "AI로 만든 이미지"라고 표시. 오름은 `images/oreums/<오름 id>.png`(Gemini 2×2 그림 `images/sheets/oreum-1~3.png`를 칸별로 자른 12장. 활동 화면에 나오는 9곳은 `oreumNear[].image`로 연결, 성산일출봉·수월봉·용눈이오름 3장은 아직 화면에 연결 안 함)에 같은 표시를 붙임. 그림 경로가 없거나 파일을 못 불러온 경우는 프로젝트 색(남색·노을 주황·모래색)으로 그린 `default.svg`를 표시 없이 보여 줌. 그림은 Gemini로 만든 2×2 원본([images/sheets](../images/sheets) group-1~4)을 흰 선 안쪽에서 잘랐고, 오른쪽 아래 칸에 Gemini의 반투명 ✦ 표시가 있음 | `rules.runImage`, `rules.defaultImage`, `rules.aiImageLabel`, `picture` |
 | 바꾼 이유 | 하고 싶다고 고른 종류가 하나도 남지 않으면 "비 예보라 바다 물놀이 대신…"처럼 알리고, 뺀 활동과 이유를 보여 줌 | `plan`, `outList` |
 
 ### 4.5 러닝 카드 만들기

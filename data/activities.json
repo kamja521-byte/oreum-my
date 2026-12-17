@@ -59,19 +59,19 @@
   ],
   "oreumNear": {
     "jeju-city": [
-      { "id": "sarabong", "station": "sarabong", "moveMin": 5, "move": "walk" },
-      { "id": "byeoldobong", "station": "sarabong", "moveMin": 10, "move": "walk" },
-      { "id": "dodubong", "station": "iho", "moveMin": 10, "move": "taxi" }
+      { "id": "sarabong", "station": "sarabong", "moveMin": 5, "move": "walk", "image": "images/oreums/sarabong.png" },
+      { "id": "byeoldobong", "station": "sarabong", "moveMin": 10, "move": "walk", "image": "images/oreums/byeoldobong.png" },
+      { "id": "dodubong", "station": "iho", "moveMin": 10, "move": "taxi", "image": "images/oreums/dodubong.png" }
     ],
     "aewol": [
-      { "id": "geumak", "station": "hallim", "moveMin": 15, "move": "taxi" },
-      { "id": "jeoji", "station": "hyeopjae", "moveMin": 15, "move": "taxi" },
-      { "id": "saebyeol", "station": "handam", "moveMin": 25, "move": "taxi" }
+      { "id": "geumak", "station": "hallim", "moveMin": 15, "move": "taxi", "image": "images/oreums/geumak.png" },
+      { "id": "jeoji", "station": "hyeopjae", "moveMin": 15, "move": "taxi", "image": "images/oreums/jeoji.png" },
+      { "id": "saebyeol", "station": "handam", "moveMin": 25, "move": "taxi", "image": "images/oreums/saebyeol.png" }
     ],
     "seogwipo": [
-      { "id": "gogeunsan", "station": "olle-market", "moveMin": 15, "move": "taxi" },
-      { "id": "songaksan", "station": "olle-market", "moveMin": 35, "move": "taxi" },
-      { "id": "sanbangsan", "station": "olle-market", "moveMin": 30, "move": "taxi" }
+      { "id": "gogeunsan", "station": "olle-market", "moveMin": 15, "move": "taxi", "image": "images/oreums/gogeunsan.png" },
+      { "id": "songaksan", "station": "olle-market", "moveMin": 35, "move": "taxi", "image": "images/oreums/songaksan.png" },
+      { "id": "sanbangsan", "station": "olle-market", "moveMin": 30, "move": "taxi", "image": "images/oreums/sanbangsan.png" }
     ]
   }
 }
