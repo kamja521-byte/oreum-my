@@ -6,6 +6,8 @@
   화면은 {message, history(지금까지 대화), slots(알아낸 조건), asked(되물은 횟수)}를 보내요.
 - 답은 두 가지예요. 꼭 필요한 조건(동네·거리·언제)이 비면 되묻기(type ask, 최대 2번),
   다 모이면 코스와 저녁(type plan). 2번 물은 뒤에는 기본값으로 채워 바로 골라요.
+- 체크아웃 날 계획(task checkout)은 비행기 시각·노선이 없으면 몇 번이든 다시 물어요(짐작 금지).
+  조건이 모이면 시간표는 화면이 체크아웃 화면과 같은 코드(js/trip.js makePlan)로 계산해요.
 - 바람 방향, 예상 시간, 걷는 시간, 강풍·밤길·비 주의는 AI 답을 믿지 않고 서버가 데이터로 다시 계산해요.
 - 질문마다 이 컴퓨터의 Claude Code(claude 명령)를 하위 에이전트로 한 번 띄워요.
   하위 에이전트는 prompts/system-prompt.md를 지시로 받고, data/ 의 JSON만 보고 답해요.
@@ -36,8 +38,21 @@ TIMEOUT = 150  # 초
 KST = timezone(timedelta(hours=9))
 
 # 대화로 모으는 조건 (prompts/system-prompt.md 0장)
-ASK_KEYS = ('area', 'km', 'time', 'dinner', 'party')
-REQUIRED = ('area', 'km', 'time')
+# run: 오늘 달릴 코스와 저녁 / checkout: 체크아웃 날 짐·샤워·공항 계획
+TASKS = {
+    'run': {'ask': ('area', 'km', 'time', 'dinner', 'party'), 'required': ('area', 'km', 'time'), 'hard': ()},
+    # 비행기 시각과 노선은 틀리면 비행기를 놓쳐요. 기본값 없이 되묻기 횟수와 관계없이 계속 물어요
+    'checkout': {'ask': ('flight', 'flightType', 'area', 'checkout', 'km', 'shoes'),
+                 'required': ('flight', 'flightType', 'area'), 'hard': ('flight', 'flightType')},
+}
+ASK_KEYS = TASKS['run']['ask']
+REQUIRED = TASKS['run']['required']
+HARD_ASK = {
+    'ko': '비행기 출발 시각과 국내선·국제선인지 알려 주세요. 이 두 가지는 짐작하지 않고 꼭 여쭤봐요.',
+    'en': 'What time is your flight, and is it domestic or international? I never guess these two.',
+    'zh': '請告訴我班機起飛時間，以及是國內線還是國際線。這兩項我不會用猜的。',
+}
+HHMM = re.compile(r'^([01]?\d|2[0-3]):([0-5]\d)$')
 MAX_ASKS = 2          # 되묻기는 최대 2번
 KMS = (2.5, 4, 8)     # 짧게·보통·길게
 PACE = {2.5: 7.0, 4: 6.5, 8: 6.0}  # 1km당 분 (js/routes.js와 같은 값)
@@ -81,6 +96,16 @@ def clean_slots(raw, data):
         pass
     if isinstance(raw.get('rain'), bool):
         out['rain'] = raw['rain']
+    if raw.get('task') in TASKS:
+        out['task'] = raw['task']
+    for k in ('flight', 'checkout'):
+        m = HHMM.match(str(raw.get(k) or '').strip())
+        if m:
+            out[k] = f'{int(m.group(1)):02d}:{m.group(2)}'
+    if raw.get('flightType') in ('domestic', 'international'):
+        out['flightType'] = raw['flightType']
+    if isinstance(raw.get('shoes'), bool):
+        out['shoes'] = raw['shoes']
     return out
 
 
@@ -251,32 +276,60 @@ def check_and_fill(ans, data, slots):
 
 
 def answer(message, data, client_slots, history, asked):
-    """한 번 묻고, 되묻기(ask)인지 코스·저녁(plan)인지에 따라 정리해요."""
+    """한 번 묻고, 되묻기(ask)인지 계획(plan)인지에 따라 정리해요."""
     slots = clean_slots(client_slots, data)
     force = False
+    W = data['weather']
     for _ in range(2):  # 되물으면 안 되는데 되물으면 한 번만 다시 물어요
         raw, cost = ask_subagent(message, data, slots, history, asked, force)
         got = clean_slots(raw.get('slots'), data)
-        merged = {**slots, **got}
+        task = raw.get('task') if raw.get('task') in TASKS else got.get('task') or slots.get('task') or 'run'
+        merged = {**slots, **got, 'task': task}
+        spec = TASKS[task]
+        lang = raw.get('lang') if raw.get('lang') in HARD_ASK else 'ko'
+        missing = [k for k in spec['required'] if k not in merged]
+        asks = [k for k in (raw.get('ask') or []) if k in spec['ask'] and k not in merged]
+
+        # 비행기 시각·노선이 비었으면 AI가 무엇을 돌려줬든 계획을 만들지 않고 다시 물어요
+        hard = [k for k in spec['hard'] if k not in merged]
+        if hard:
+            reply = raw.get('reply') if raw.get('type') == 'ask' and raw.get('reply') else HARD_ASK[lang]
+            return {'type': 'ask', 'task': task, 'lang': lang, 'reply': reply,
+                    'ask': list(dict.fromkeys(hard + asks)), 'slots': merged, 'counted': True}, cost
+
         if raw.get('type') == 'ask' and asked < MAX_ASKS:
-            ask = [k for k in (raw.get('ask') or []) if k in ASK_KEYS and k not in merged]
-            if merged.get('dinner') != 'want':
-                ask = [k for k in ask if k != 'party']
-            missing = [k for k in REQUIRED if k not in merged]
-            if ask or not missing:  # 물을 게 있거나, 관계없는 말이라 짧게 답만 하는 경우
-                return {'type': 'ask', 'lang': raw.get('lang', 'ko'), 'reply': raw.get('reply', ''),
-                        'ask': ask, 'slots': merged, 'counted': bool(ask)}, cost
+            if task == 'run' and merged.get('dinner') != 'want':
+                asks = [k for k in asks if k != 'party']
+            if asks or not missing:  # 물을 게 있거나, 관계없는 말이라 짧게 답만 하는 경우
+                return {'type': 'ask', 'task': task, 'lang': lang, 'reply': raw.get('reply', ''),
+                        'ask': asks, 'slots': merged, 'counted': bool(asks)}, cost
             force = True  # 꼭 필요한 조건이 비었는데 물을 것이 없으면 기본값으로 채워 다시 받아요
             continue
         if raw.get('type') == 'ask':
             force = True
             continue
+
+        if task == 'checkout':
+            # 시간표·코스·이동 수단·비용은 화면이 체크아웃 화면과 같은 코드(js/trip.js makePlan)로 계산해요
+            defaults = {'area': 'jeju-city', 'checkout': '11:00', 'km': 2.5, 'shoes': False}
+            assumed = [k for k in defaults if k not in merged]
+            for k, v in defaults.items():
+                merged.setdefault(k, v)
+            notes = []
+            if merged['flight'] <= merged['checkout']:
+                notes.append(f"비행기 시각({merged['flight']})이 체크아웃({merged['checkout']})보다 빨라요. 시각을 다시 확인해 주세요")
+            return {'type': 'plan', 'task': 'checkout', 'lang': lang, 'reply': raw.get('reply', ''),
+                    'slots': merged, 'assumed': assumed, 'notes': notes,
+                    'weather': {'windDir': W.get('windDir'), 'windMs': W.get('windMs'), 'rainChance': W.get('rainChance'),
+                                'rain': bool(merged.get('rain')) or W.get('rainChance', 0) >= data['weather_rules']['rainChance']}}, cost
+
         merged.setdefault('area', 'jeju-city')
         merged.setdefault('km', 4)
         merged.setdefault('dinner', 'none')
         if 'time' not in merged:
             merged['time'] = 'night' if is_night(merged, data) else 'day'
         out = check_and_fill(raw, data, merged)
+        out['task'] = 'run'
         out['slots'] = merged
         out['assumed'] = [k for k in (raw.get('assumed') or []) if k in ASK_KEYS]
         out['assumed'] += [k for k in REQUIRED if k not in slots and k not in got and k not in out['assumed']]
