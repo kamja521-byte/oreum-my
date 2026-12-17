@@ -11,6 +11,22 @@
 secrets.*
 credentials.json
 service-account*.json
+client_secret*.json
+*.secret
+*.keystore
+id_rsa*
+id_ed25519*
+
+# 브라우저에서 읽는 키 설정 파일 (지도·날씨·AI API 키 등)
+# 키는 config.js에만 넣고, 올릴 때는 키를 비운 config.example.js를 써요
+config.js
+config.local.js
+js/config.js
+js/config.local.js
+**/config.local.*
+*.local.json
+.clasp.json
+.clasprc.json
 
 # Claude Code 개인 설정
 .claude/settings.local.json
