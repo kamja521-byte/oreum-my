@@ -510,6 +510,11 @@
           <div class="grow"><strong>달린 뒤 저녁 일정 잇기</strong><span class="s">샤워하고 걸어서 맛집 · 카페 · 시장까지</span></div>
           <span class="chev">›</span>
         </button>
+        <button class="list-item" data-go="pass">
+          <div class="icon-circle">🎟️</div>
+          <div class="grow"><strong>나에게 맞는 런 패스 고르기</strong><span class="s">숙소 · 시각 · 필요한 것으로 스테이션과 금액까지</span></div>
+          <span class="chev">›</span>
+        </button>
         <button class="list-item" data-go="trip">
           <div class="icon-circle">🧳</div>
           <div class="grow"><strong>체크아웃 날 짐·샤워 계획</strong><span class="s">캐리어 맡기고 달린 뒤 씻고 공항까지</span></div>
@@ -691,6 +696,7 @@
           <span class="chip">도착 추천</span>
         </button>
       </div>
+      <button class="btn" data-go="pass">🎟️ 나에게 맞는 런 패스 고르기</button>
       <button class="btn ghost" data-go="trip">🧳 체크아웃 날 짐·샤워 계획 세우기</button>
       <p class="note">가게 이름은 화면 시안용 가상 이름이에요</p>
     </section>
@@ -721,9 +727,9 @@
 
     <!-- 3. 런 패스 결제·예약 -->
     <section class="screen" data-screen="ticketBuy" data-title="런 패스 예약" data-tab="station">
-      <p class="label">둘째 날 · 용두암 바람카페 출발</p>
-      <h2 class="title">런 패스 1회권</h2>
-      <p class="sub">가방 보관 · 샤워 · 음료 한 잔이 들어 있어요</p>
+      <p class="label" id="tbLabel">둘째 날 · 용두암 바람카페 출발</p>
+      <h2 class="title" id="tbTitle">런 패스 1회권</h2>
+      <p class="sub" id="tbSub">가방 보관 · 샤워 · 음료 한 잔이 들어 있어요</p>
 
       <div class="section-title">가방 맡길 시간</div>
       <div class="times" id="times">
@@ -737,13 +743,13 @@
 
       <div class="section-title">함께 신청</div>
       <div class="card">
-        <label class="check"><input type="checkbox" checked> 도착 스테이션(동문)으로 가방 옮기기</label>
-        <label class="check"><input type="checkbox"> 러닝화 대여 (240mm)</label>
+        <label class="check"><input type="checkbox" id="tbMove" checked> 도착 스테이션(동문)으로 가방 옮기기</label>
+        <label class="check"><input type="checkbox" id="tbShoes"> 러닝화 대여 (240mm)</label>
         <label class="check"><input type="checkbox"> 등산화 · 스틱 대여 (오름 걷기)</label>
       </div>
 
       <div class="card row" style="justify-content:space-between">
-        <span>결제 금액</span><b>12,000원</b>
+        <span>결제 금액</span><b id="tbPrice">12,000원</b>
       </div>
 
       <button class="btn" id="payBtn">예약하기</button>
@@ -852,6 +858,18 @@
         <div id="tpResult" aria-live="polite"><p class="ores-empty">불러오는 중…</p></div>
       </div>
       <p class="note">가격, 공항까지 걸리는 시간, 택시 요금은 화면 시안용 어림값이에요. 코스는 그날 바람을 등지는 방향으로 골라요.</p>
+    </section>
+
+    <!-- 런 패스 고르기 (data/pass.json + data/stations.json) -->
+    <section class="screen" data-screen="pass" data-title="나에게 맞는 런 패스" data-tab="station">
+      <p class="label">숙소에서 가까운 스테이션과 필요한 것만</p>
+      <h2 class="title">필요한 것만 골라 담는 런 패스</h2>
+      <p class="sub">숙소와 나서는 시각, 필요한 것을 고르면 그때 자리가 있는 스테이션과 금액을 바로 알려 드려요.</p>
+      <div class="card pickbox" style="margin-top:14px">
+        <div class="ofilter" id="psForm" aria-label="런 패스 조건"></div>
+        <div id="psResult" aria-live="polite"><p class="ores-empty">불러오는 중…</p></div>
+      </div>
+      <p class="note">남은 샤워·사물함 자리는 시간대별 붐비는 정도로 어림한 예시예요. 가격과 택시 요금도 화면 시안용 어림값이에요.</p>
     </section>
 
     <!-- 저녁 일정 잇기 (data/places.json + data/stations.json) -->
@@ -1068,6 +1086,7 @@
 <script type="module" src="js/routes.js"></script>
 <script type="module" src="js/trip.js"></script>
 <script type="module" src="js/dinner.js"></script>
+<script type="module" src="js/pass.js"></script>
 <script type="module" src="js/agent.js"></script>
 </body>
 </html>

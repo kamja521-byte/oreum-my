@@ -1,0 +1,51 @@
+{
+  "note": "런 패스 고르기에 쓰는 화면 시안용 예시 값이에요. 가격은 설문에서 가장 많이 고른 1만~1만 5천 원 구간에 런 패스를 맞추고, 따로 사면 조금 더 비싸게 잡았어요. 붐비는 정도(busy)와 대여 재고, 숙소 위치, 택시 요금은 모두 지어낸 값이라 실제 운영 자료로 바꿔야 해요.",
+  "items": {
+    "runPass":   { "ko": "런 패스 1회권", "won": 12000, "includes": "짐 보관 + 샤워 + 음료 1잔" },
+    "lockerOnly": { "ko": "짐 보관만", "won": 5000, "includes": "사물함 1칸, 문 닫을 때까지" },
+    "showerOnly": { "ko": "샤워만", "won": 8000, "includes": "샤워 25분, 수건·샤워 용품" },
+    "bigLocker": { "ko": "캐리어 보관 (큰 사물함)", "won": 3000, "includes": "기본 사물함 대신 큰 칸" },
+    "move":      { "ko": "짐 이동 (도착 스테이션으로)", "won": 5000, "includes": "출발 스테이션에 맡긴 짐을 도착 스테이션으로" },
+    "shoes":     { "ko": "러닝화 대여", "won": 5000, "includes": "230~290mm" },
+    "clothes":   { "ko": "러닝복 대여", "won": 3000, "includes": "상의·하의 한 벌, 세탁 포함" }
+  },
+  "groupDiscount": { "minPeople": 3, "rate": 0.1, "appliesTo": ["runPass", "lockerOnly", "showerOnly"], "ko": "3명부터 패스 10% 할인" },
+  "rules": {
+    "showerAfterMin": 45,
+    "showerMin": 25,
+    "lastEntryBeforeCloseMin": 60,
+    "walkMPerMin": 70,
+    "mPerUnit": 25,
+    "maxWalkMin": 15,
+    "taxi": { "baseMin": 4, "minPerKm": 2.5, "baseWon": 4800, "baseKm": 1.6, "wonPerKm": 1000 }
+  },
+  "busy": {
+    "7": 0.1, "8": 0.2, "9": 0.3, "10": 0.4, "11": 0.5, "12": 0.5, "13": 0.4, "14": 0.3,
+    "15": 0.3, "16": 0.4, "17": 0.55, "18": 0.75, "19": 0.85, "20": 0.6, "21": 0.4, "22": 0.2
+  },
+  "stations": {
+    "iho":         { "popularity": 0.8, "bigLockers": 2, "rentals": ["shoes", "clothes"] },
+    "yongduam":    { "popularity": 1.0, "bigLockers": 2, "rentals": ["shoes", "clothes"] },
+    "tapdong":     { "popularity": 0.6, "bigLockers": 2, "rentals": ["clothes"] },
+    "dongmun":     { "popularity": 0.9, "bigLockers": 6, "rentals": ["shoes", "clothes"] },
+    "sarabong":    { "popularity": 0.5, "bigLockers": 0, "rentals": [] },
+    "handam":      { "popularity": 0.9, "bigLockers": 4, "rentals": ["shoes", "clothes"] },
+    "gwakji":      { "popularity": 0.7, "bigLockers": 3, "rentals": ["shoes"] },
+    "hallim":      { "popularity": 0.6, "bigLockers": 6, "rentals": ["shoes", "clothes"] },
+    "hyeopjae":    { "popularity": 0.7, "bigLockers": 3, "rentals": ["clothes"] },
+    "olle-market": { "popularity": 0.9, "bigLockers": 6, "rentals": ["shoes", "clothes"] },
+    "bomok":       { "popularity": 0.5, "bigLockers": 1, "rentals": ["shoes"] },
+    "soesokkak":   { "popularity": 0.6, "bigLockers": 2, "rentals": ["clothes"] }
+  },
+  "lodgings": [
+    { "id": "tapdong-stay",  "area": "jeju-city", "x": 172, "y": 122, "name": { "ko": "탑동 숙소", "en": "Tapdong stay", "zh": "塔洞住宿" } },
+    { "id": "airport-stay",  "area": "jeju-city", "x": 70,  "y": 140, "name": { "ko": "제주공항 근처 숙소", "en": "Stay near Jeju Airport", "zh": "濟州機場附近住宿" } },
+    { "id": "dongmun-stay",  "area": "jeju-city", "x": 232, "y": 128, "name": { "ko": "동문시장 근처 숙소", "en": "Stay near Dongmun Market", "zh": "東門市場附近住宿" } },
+    { "id": "aewol-stay",    "area": "aewol",     "x": 300, "y": 82,  "name": { "ko": "애월 카페거리 숙소", "en": "Aewol cafe street stay", "zh": "涯月咖啡街住宿" } },
+    { "id": "gwakji-stay",   "area": "aewol",     "x": 244, "y": 114, "name": { "ko": "곽지 해변 숙소", "en": "Gwakji beach stay", "zh": "郭支海邊住宿" } },
+    { "id": "hyeopjae-stay", "area": "aewol",     "x": 78,  "y": 166, "name": { "ko": "협재 숙소", "en": "Hyeopjae stay", "zh": "挾才住宿" } },
+    { "id": "seogwipo-stay", "area": "seogwipo",  "x": 76,  "y": 64,  "name": { "ko": "서귀포 시내 숙소", "en": "Downtown Seogwipo stay", "zh": "西歸浦市區住宿" } },
+    { "id": "bomok-stay",    "area": "seogwipo",  "x": 196, "y": 76,  "name": { "ko": "보목 숙소", "en": "Bomok stay", "zh": "甫木住宿" } },
+    { "id": "soesokkak-stay","area": "seogwipo",  "x": 278, "y": 70,  "name": { "ko": "쇠소깍 숙소", "en": "Soesokkak stay", "zh": "牛沼住宿" } }
+  ]
+}
