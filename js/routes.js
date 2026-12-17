@@ -13,7 +13,7 @@ const DIRS = {
 };
 const sector = deg => Math.round(((deg % 360) + 360) % 360 / 45) % 8;
 const dirName = (deg, lang) => DIRS[lang][sector(deg)];
-const windName = (fromDeg, lang) => lang === 'ko' ? DIRS.ko[sector(fromDeg)] + '풍'
+export const windName = (fromDeg, lang) => lang === 'ko' ? DIRS.ko[sector(fromDeg)] + '풍'
   : lang === 'en' ? DIRS.en[sector(fromDeg)] + ' wind' : DIRS.zh[sector(fromDeg)] + '風';
 
 // "서풍" → 바람이 불어오는 쪽 270°
@@ -296,6 +296,7 @@ function init({ areas, stations }, courses, weather, rules) {
         </div>
         <button class="btn" data-go="ticketBuy">이 코스로 런 패스 예약</button>
         <button class="btn ghost" data-dinner="${esc(r.to.id)}" data-rain="${W.rain}">🍽️ 달린 뒤 ${esc(r.to.name.ko)} 근처 저녁 일정 잇기</button>
+        <button class="btn ghost" data-card="${esc(r.c.id)}|${esc(r.from.id)}" data-lang="${L}">🏅 이 코스로 러닝 카드 만들기</button>
       </div>
       ${list.length > 1 ? `<p class="pick-head">다른 코스</p>
       <ol class="picks">${list.map((x, i) => i === Math.min(selected, list.length - 1) ? '' : `

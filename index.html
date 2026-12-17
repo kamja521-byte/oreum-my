@@ -305,15 +305,19 @@
   .qr svg { width: 100%; height: 100%; display: block; }
 
   /* 러닝 카드 */
-  .run-card { background: var(--navy); color: #fff; border-radius: 24px; overflow: hidden; }
-  .run-card .head { padding: 16px 18px 4px; }
-  .run-card .head b { font-size: 20px; }
-  .run-card .foot { padding: 4px 18px 18px; }
-  .run-card .wind-line { color: var(--orange); font-weight: 800; font-size: 15px; margin: 6px 0; }
-  .run-card .meta { display: flex; gap: 16px; font-size: 13px; color: #c9d4d7; }
-  .run-card .meta b { color: #fff; font-size: 17px; display: block; }
 
   /* 공유 시트 */
+  /* 러닝 카드 만들기 */
+  .cd-card { margin: 14px auto 0; max-width: 360px; border-radius: 22px; overflow: hidden; background: var(--navy); }
+  .cd-card.story { max-width: 300px; }
+  .cd-card svg { display: block; width: 100%; height: auto; }
+  .cd-caption { max-width: 420px; margin: 12px auto 0; padding: 12px 14px; border-radius: 14px; background: var(--sand); font-size: 14px; }
+  .cd-caption p { margin: 0; }
+  .cd-caption .cd-tags { margin-top: 6px; color: var(--orange-deep); font-weight: 600; }
+  .cd-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; max-width: 420px; margin: 12px auto 0; }
+  .cd-actions .btn { margin: 0; padding: 11px 8px; font-size: 14px; }
+  .cd-actions #cdShare { grid-column: 1 / -1; }
+  .cd-status { max-width: 420px; margin: 8px auto 0; font-size: 13px; color: var(--muted); min-height: 1em; }
   .sheet-bg { position: fixed; inset: 0; background: rgba(23, 37, 43, .45); display: none; z-index: 20; }
   .sheet-bg.show { display: block; }
   .sheet {
@@ -787,44 +791,36 @@
         <div class="stat"><b>6'30"</b><small>평균 페이스</small></div>
       </div>
       <button class="btn light" data-dinner="dongmun">다음 일정 보기 · 동문시장 저녁</button>
-      <button class="btn ghost" data-go="card">러닝 카드 미리 보기 (있으면 좋음)</button>
+      <button class="btn ghost" data-card="yongduam-dongmun|yongduam" data-lang="en">🏅 러닝 카드 만들기</button>
     </section>
 
-    <!-- 있으면 좋음: 러닝 카드 -->
+    <!-- 러닝 카드 만들기 (data/card.json + data/courses.json + data/stations.json) -->
     <section class="screen" data-screen="card" data-title="러닝 카드" data-tab="card">
-      <span class="later-note">있으면 좋음 기능 미리 보기예요. 첫 버전은 달린 기록 저장까지만 해요.</span>
-      <div class="run-card">
-        <div class="head"><p class="label" style="color:var(--orange)">RUNSTATION JEJU</p><b>용두암 → 동문시장 저녁 런</b></div>
-        <svg viewBox="0 0 340 170" style="display:block;width:100%">
-          <path d="M0 92 C40 84 70 100 110 90 S180 68 220 80 S290 96 340 76 L340 170 L0 170 Z" fill="#22363e"/>
-          <path d="M290 92 C260 98 240 84 215 86 S170 76 140 84 S90 100 58 98" fill="none" stroke="#f2a57e" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="290" cy="92" r="8" fill="#f2a57e"/><circle cx="58" cy="98" r="7" fill="#fff"/>
-          <g stroke="#f2a57e" stroke-width="2" stroke-linecap="round" opacity=".5" fill="none">
-            <path d="M236 34 h34 m-7 -5 l7 5 l-7 5"/><path d="M116 46 h34 m-7 -5 l7 5 l-7 5"/>
-          </g>
-          <text x="244" y="122" fill="#c9d4d7" font-size="11">동문 러너스 라운지</text>
-          <text x="24" y="128" fill="#c9d4d7" font-size="11">용두암 바람카페</text>
-        </svg>
-        <div class="foot">
-          <div class="wind-line">오늘 서풍 등지고 4km · 해 진 뒤 18:00</div>
-          <div class="meta">
-            <div><b>26분</b>시간</div>
-            <div><b>6'30"</b>페이스</div>
-            <div><b>야시장</b>동문시장 저녁</div>
-          </div>
+      <p class="label">바람을 등지고, 빈손으로 달린 기록</p>
+      <h2 class="title">오늘 달린 길을 카드로</h2>
+      <p class="sub">달린 코스와 시간을 고르면 남색 바다 위 주황 경로로 카드를 그려 드려요. 이미지로 저장하거나 바로 SNS에 올려요.</p>
+      <div class="card pickbox" style="margin-top:14px">
+        <div class="ofilter" id="cdForm" aria-label="러닝 카드 조건"></div>
+        <div class="cd-card square" id="cdCard" role="img" aria-label="러닝 카드"><p class="ores-empty">불러오는 중…</p></div>
+        <div class="cd-caption" id="cdCaption" aria-live="polite"></div>
+        <div class="cd-actions" id="cdActions">
+          <button class="btn" id="cdShare">SNS에 공유하기</button>
+          <button class="btn ghost" id="cdSave">이미지 저장</button>
+          <button class="btn ghost" id="cdCopy">문구 복사</button>
+          <button class="btn ghost" id="cdNext">다른 문구</button>
         </div>
+        <p class="cd-status" id="cdStatus" role="status"></p>
       </div>
-
-      <button class="btn" id="shareBtn">SNS에 공유하기</button>
       <button class="btn ghost" data-go="friend">친구가 받는 화면 보기</button>
+      <p class="note">지도와 바람은 화면 시안용 예시 데이터예요. 이미지는 1080px 크기로 저장돼요.</p>
     </section>
 
     <!-- 4. 나도 이 코스로 (친구 화면) -->
     <section class="screen" data-screen="friend" data-title="공유받은 카드" data-tab="card">
       <div class="card">
         <p class="label">위팅 님이 보낸 러닝 카드</p>
-        <b style="font-size:18px">용두암 → 동문시장 저녁 런 · 4km</b>
-        <p class="sub" style="margin-top:4px">서풍 등지고 26분 · 동문시장 야시장에서 저녁</p>
+        <b style="font-size:18px" id="fdTitle">용두암 → 동문시장 저녁 런 · 4km</b>
+        <p class="sub" style="margin-top:4px" id="fdSub">서풍 등지고 26분 · 동문시장 야시장에서 저녁</p>
       </div>
       <div class="card" style="text-align:center">
         <h2 class="title">나도 이 코스로 달려 볼래</h2>
@@ -1040,7 +1036,6 @@
   const sheetBg = document.getElementById('sheetBg');
   function openSheet() { sheet.classList.add('show'); sheetBg.classList.add('show'); }
   function closeSheet() { sheet.classList.remove('show'); sheetBg.classList.remove('show'); }
-  document.getElementById('shareBtn').addEventListener('click', openSheet);
   document.getElementById('sheetClose').addEventListener('click', closeSheet);
   sheetBg.addEventListener('click', closeSheet);
   sheet.addEventListener('click', e => {
@@ -1087,6 +1082,7 @@
 <script type="module" src="js/trip.js"></script>
 <script type="module" src="js/dinner.js"></script>
 <script type="module" src="js/pass.js"></script>
+<script type="module" src="js/card.js"></script>
 <script type="module" src="js/agent.js"></script>
 </body>
 </html>

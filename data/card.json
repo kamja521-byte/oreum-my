@@ -1,0 +1,38 @@
+{
+  "note": "러닝 카드에 쓰는 문구 틀과 해시태그예요. {from} {to} {km} {min} {pace} {wind} {via} 자리에 코스·기록 값이 들어가요. 영어·중국어에서는 지명 뒤에 한국어를 함께 적어요. 문구는 화면 시안용 예시라 실제 SNS 반응을 보고 고쳐야 해요.",
+  "colors": { "navy": "#17252B", "land": "#22363E", "coast": "#3B5560", "orange": "#F2A57E", "text": "#FFFFFF", "muted": "#C9D4D7" },
+  "brand": "RUNSTATION JEJU",
+  "tagline": { "ko": "바람을 등지고, 빈손으로", "en": "Wind at my back, hands free", "zh": "背著風，兩手空空" },
+  "labels": {
+    "ko": { "time": "시간", "pace": "페이스", "km": "거리", "with": "함께", "solo": "혼자", "people": "{n}명", "night": "해 진 뒤", "day": "낮" },
+    "en": { "time": "Time", "pace": "Pace", "km": "Distance", "with": "With", "solo": "Solo", "people": "{n} of us", "night": "after sunset", "day": "daytime" },
+    "zh": { "time": "時間", "pace": "配速", "km": "距離", "with": "一起", "solo": "一個人", "people": "{n}人", "night": "日落後", "day": "白天" }
+  },
+  "windLine": {
+    "tail": { "ko": "{wind} 등지고 {km}km", "en": "{km} km with the {wind} at my back", "zh": "背著{wind}跑{km}公里" },
+    "side": { "ko": "{wind} 비스듬히 등지고 {km}km", "en": "{km} km with a {wind} behind me", "zh": "斜背著{wind}跑{km}公里" },
+    "calm": { "ko": "바람 잔잔한 날 {km}km", "en": "{km} km on a calm day", "zh": "無風日跑{km}公里" }
+  },
+  "captions": {
+    "ko": [
+      "{from}에 짐 맡기고 {to}까지 {km}km. {wind}이 등을 밀어 줘서 {min}분 만에 왔어요.",
+      "빈손으로 제주 바닷가 {km}km. {via} 지나 {to}에서 씻고 바로 저녁 먹으러 가요.",
+      "오늘 제주는 {wind}. 바람 따라 {from}에서 {to}까지 가볍게 달렸어요."
+    ],
+    "en": [
+      "Dropped my bag at {from}, ran {km} km to {to}. The {wind} pushed me there in {min} min.",
+      "Hands-free {km} km along the Jeju coast, past {via}. Shower at {to}, then straight to dinner.",
+      "Jeju had a {wind} today, so I ran with it: {from} to {to}, light and easy."
+    ],
+    "zh": [
+      "把行李寄放在{from}，跑{km}公里到{to}。{wind}從背後推著我，{min}分鐘就到了。",
+      "兩手空空沿著濟州海邊跑{km}公里，經過{via}，在{to}洗完澡直接去吃晚餐。",
+      "今天濟州吹{wind}，順著風從{from}輕鬆跑到{to}。"
+    ]
+  },
+  "hashtags": {
+    "ko": ["#런스테이션제주", "#빈손러닝", "#제주러닝", "#바람등지고"],
+    "en": ["#RunStationJeju", "#HandsFreeRun", "#JejuRun", "#RunJeju"],
+    "zh": ["#RunStationJeju", "#濟州跑步", "#兩手空空跑", "#濟州旅行"]
+  }
+}
