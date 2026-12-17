@@ -3,6 +3,7 @@
 // 데이터: data/stations.json(운영 시간, 샤워·사물함 수, 언어) + data/pass.json(가격, 붐비는 정도, 대여, 숙소)
 
 import { withKo } from './routes.js';
+import { resultKit, emptyHtml, shareText } from './result-kit.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -146,12 +147,12 @@ function init({ areas, stations }, P) {
     else ask[k] = v;
     if (k === 'area') ask.lodging = P.lodgings.find(l => l.area === v).id;
     selected = 0;
-    drawForm(); draw();
+    drawForm(); kit.run();
   });
 
   $('psResult').addEventListener('click', e => {
     const pick = e.target.closest('[data-ps-pick]');
-    if (pick) { selected = Number(pick.dataset.psPick); draw(); $('psResult').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (pick) { selected = Number(pick.dataset.psPick); kit.run({ quiet: true }); $('psResult').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const book = e.target.closest('[data-ps-book]');
     if (book) fillTicket(JSON.parse(book.dataset.psBook));
     const route = e.target.closest('[data-ps-route]');
@@ -173,21 +174,31 @@ function init({ areas, stations }, P) {
 
   function draw() {
     const need = ask.need;
+    last = null;
     if (!Object.values(need).some(Boolean)) {
-      $('psResult').innerHTML = '<p class="ores-empty">필요한 것을 하나 이상 골라 주세요.</p>';
+      $('psResult').innerHTML = emptyHtml({
+        title: '필요한 것을 하나 이상 골라 주세요',
+        why: '짐 보관, 샤워, 러닝화 빌리기처럼 스테이션에서 쓸 것을 고르면 알맞은 이용권을 찾아 드려요.',
+        tips: ['"필요한 것"에서 짐 맡기기나 샤워를 골라 보세요'], canReset: true
+      });
       return;
     }
     const { lodging, ok, no } = pickStations(stations, P, ask);
     const price = passLines(need, ask.party, P);
     if (!ok.length) {
-      $('psResult').innerHTML = `<p class="ores-empty">${hm(ask.leave)}에 나서면 이 동네에서 조건에 맞는 스테이션이 없어요. 나서는 시각을 당기거나 필요한 것을 줄여 보세요.</p>
-        ${no.length ? `<ul class="rt-why">${no.map(n => `<li class="warn">${esc(n.s.name.ko)}: ${esc(n.why)}</li>`).join('')}</ul>` : ''}`;
+      $('psResult').innerHTML = emptyHtml({
+        title: '조건에 맞는 스테이션이 없어요',
+        why: `${hm(ask.leave)}에 나서면 이 동네 스테이션이 문을 닫았거나, 고른 것을 모두 갖춘 곳이 없어요.`,
+        tips: ['나서는 시각을 앞당겨 보세요', '필요한 것을 하나 줄여 보세요', '다른 동네를 골라 보세요'],
+        extra: no.length ? `<p class="pick-head">맞지 않는 곳</p><ul class="rt-why">${no.map(n => `<li class="warn">${esc(n.s.name.ko)}: ${esc(n.why)}</li>`).join('')}</ul>` : ''
+      });
       return;
     }
     const v = ok[Math.min(selected, ok.length - 1)];
     const taxi = v.go.mode === 'taxi' ? v.go.won : 0;
     const total = price.per * ask.party + taxi;
     const L = ask.lang;
+    last = { ok, v, lodging, price, total, taxi };
     const title = price.base === 'runPass' ? '런 패스 1회권' : price.base === 'showerOnly' ? '샤워 이용권' : price.base === 'lockerOnly' ? '짐 보관 이용권' : '대여만';
     const extras = price.lines.filter(l => !['runPass', 'showerOnly', 'lockerOnly'].includes(l.key)).map(l => l.name);
     const book = JSON.stringify({
@@ -232,7 +243,33 @@ function init({ areas, stations }, P) {
       ${no.length ? `<p class="pick-head">맞지 않는 곳</p><ul class="rt-why">${no.map(n => `<li class="warn">${esc(n.s.name.ko)}: ${esc(n.why)}</li>`).join('')}</ul>` : ''}`;
   }
 
-  drawForm(); draw();
+  // 결과 화면 도구: 로딩, 다시 받기(다음 스테이션), 입력 바꾸기, 친구에게 보낼 글
+  const first = { ...ask, need: { ...ask.need } };
+  let last = null;
+  const kit = resultKit({
+    box: $('psResult'), form: $('psForm'), screen: 'pass', kind: '런 패스',
+    steps: ['숙소에서 가까운 스테이션 찾는 중', '문 여는 시간·샤워 자리 확인하는 중', '이용권 묶어서 값 계산하는 중'],
+    draw,
+    again() {
+      const n = last?.ok.length || 0; if (n < 2) return null;
+      selected = (Math.min(selected, n - 1) + 1) % n;
+      return selected === 0 ? '처음 추천한 스테이션으로 돌아왔어요.' : `다른 스테이션을 골랐어요 (${selected + 1}/${n}).`;
+    },
+    copy() {
+      const { v, lodging, price, total, taxi } = last;
+      const title = price.base === 'runPass' ? '런 패스 1회권' : price.base === 'showerOnly' ? '샤워 이용권' : price.base === 'lockerOnly' ? '짐 보관 이용권' : '대여만';
+      return shareText('런 패스', [
+        `🎟️ ${v.s.name.ko} · ${title}`,
+        `${lodging.name.ko}에서 ${v.go.mode === 'walk' ? '걸어서' : '택시로'} ${v.go.min}분 · ${hm(v.at)} 도착`,
+        `포함: ${price.lines.map(l => l.name).join(', ')}`,
+        `1인 ${won(price.per)} · ${ask.party}명 합계 ${won(total)}${taxi ? ' (택시 포함)' : ''}`,
+        '여기서 짐 맡기고 같이 달리자!'
+      ], 'pass');
+    },
+    reset() { Object.assign(ask, first, { need: { ...first.need } }); selected = 0; drawForm(); }
+  });
+
+  drawForm(); kit.run({ quiet: true });
 }
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });

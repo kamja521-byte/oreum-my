@@ -1,6 +1,8 @@
 // 편도 코스 찾기: data/stations.json, data/courses.json, data/weather.json을 읽어
 // 동네·거리·시간대·언어·바람을 고르면 바람을 등지는 방향으로 출발·도착 스테이션을 정해 코스 3개를 보여 줘요.
 
+import { resultKit, emptyHtml, shareText } from './result-kit.js';
+
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 
@@ -249,25 +251,31 @@ function init({ areas, stations }, courses, weather, rules) {
       ask.sky = v; ask.rain = v === 'rain' || (v === 'today' && todayRain);
     } else ask[k] = v;
     selected = 0;
-    drawForm(); drawResult();
+    drawForm(); kit.run();
   });
 
   $('rtResult').addEventListener('click', e => {
     const b = e.target.closest('[data-pick]'); if (!b) return;
     selected = Number(b.dataset.pick);
-    drawResult();
+    kit.run({ quiet: true });
     $('rtMap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 
   function drawResult() {
     const area = areas.find(a => a.id === ask.area);
     const list = findRoutes(stations, courses, ask);
+    last = { list, r: null };
     if (!list.length) {
       $('rtMap').innerHTML = '';
-      $('rtResult').innerHTML = '<p class="ores-empty">이 조건에 맞는 코스가 없어요. 시간대나 동네를 바꿔 보세요.</p>';
+      $('rtResult').innerHTML = emptyHtml({
+        title: '이 조건에 맞는 편도 코스가 없어요',
+        why: `${area.name.ko}에서 ${ask.night ? '해 진 뒤에' : '낮에'} 달릴 수 있는 출발·도착 스테이션 짝을 찾지 못했어요.`,
+        tips: ['시간대를 낮으로 바꿔 보세요 (밤에는 가로등 있는 길만 골라요)', '다른 동네를 골라 보세요', '거리를 한 단계 줄이거나 늘려 보세요']
+      });
       return;
     }
     const r = list[Math.min(selected, list.length - 1)];
+    last.r = r;
     const L = ask.lang;
     const langLabel = { ko: '한국어 안내', en: 'English guide', zh: '中文說明' }[L];
 
@@ -310,8 +318,35 @@ function init({ areas, stations }, courses, weather, rules) {
         </li>`).join('')}</ol>` : ''}`;
   }
 
+  // 결과 화면 도구: 로딩, 다시 받기(다음 코스), 입력 바꾸기, 친구에게 보낼 글
+  const first = { ...ask };
+  let last = { list: [], r: null };
+  const kit = resultKit({
+    box: $('rtResult'), form: $('rtForm'), screen: 'routes', kind: '편도 코스', dim: [$('rtMap')],
+    steps: ['바람 방향 읽는 중', '등바람 받는 방향 고르는 중', '출발·도착 스테이션 맞추는 중'],
+    draw: drawResult,
+    again() {
+      const n = last.list.length; if (n < 2) return null;
+      selected = (Math.min(selected, n - 1) + 1) % n;
+      return selected === 0 ? '처음 추천한 코스로 돌아왔어요.' : `다른 코스를 골랐어요 (${selected + 1}/${n}).`;
+    },
+    copy() {
+      const r = last.r, W = weatherState(ask);
+      return shareText('편도 코스', [
+        `📍 ${r.from.name.ko} → ${r.to.name.ko}`,
+        `${r.c.km}km · 약 ${r.minutes}분 · 오르막 ${r.c.upM}m · ${ask.night ? '해 진 뒤' : '낮'}`,
+        ask.windMs < 2 ? '바람이 약한 날이에요' : `${windName(ask.windFrom, 'ko')} ${ask.windMs}m/s, 바람을 등지고 ${dirName(r.run, 'ko')}쪽으로 달려요`,
+        W.rain ? '☂️ 비 예보라 미끄럽지 않은 길로 골랐어요' : '',
+        `🎒 출발: ${r.from.name.ko}에 짐 맡기기 (${r.from.hours})`,
+        `🚿 도착: ${r.to.name.ko}에서 샤워 (${r.to.hours})`,
+        '같이 달릴래?'
+      ], 'routes');
+    },
+    reset() { Object.assign(ask, first); selected = 0; drawForm(); }
+  });
+
   if (weather) $('rtWeather').innerHTML = `오늘 날씨(예시) · <b>${esc(weather.sky)}</b> · 비 올 확률 ${weather.rainChance}% · ${esc(weather.windDir)} ${weather.windMs}m/s · ${weather.tempC}℃`;
-  drawForm(); drawResult();
+  drawForm(); kit.run({ quiet: true });
 }
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });

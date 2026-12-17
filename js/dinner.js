@@ -3,6 +3,7 @@
 // 샤워 → 저녁 → 카페·시장으로 걸어서 이어지는 일정을 지도와 함께 보여 줘요.
 
 import { withKo, DEFAULT_RULES } from './routes.js';
+import { resultKit, emptyHtml, shareText } from './result-kit.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -180,13 +181,13 @@ function init({ areas, stations }, places, weather, rules) {
       const nearCount = s => places.filter(p => p.area === s.area && walkMin(s, p) <= MAX_WALK).length;
       ask.station = stations.filter(s => s.area === v).sort((a, b) => nearCount(b) - nearCount(a))[0].id;
     }
-    pin = null;
-    drawForm(); draw();
+    pin = null; altIdx = 0;
+    drawForm(); kit.run();
   });
 
   $('dnResult').addEventListener('click', e => {
     const b = e.target.closest('[data-pin]'); if (!b) return;
-    pin = b.dataset.pin; draw();
+    pin = b.dataset.pin; altIdx = 0; kit.run({ quiet: true });
     $('dnMap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 
@@ -196,7 +197,7 @@ function init({ areas, stations }, places, weather, rules) {
     const s = st(b.dataset.dinner); if (!s) return;
     ask.area = s.area; ask.station = s.id; pin = null;
     if (b.dataset.rain) { ask.rain = b.dataset.rain === 'true'; ask.sky = ask.rain ? 'rain' : 'dry'; } // 편도 코스에서 고른 날씨를 이어 받아요
-    drawForm(); draw();
+    altIdx = 0; drawForm(); kit.run({ quiet: true });
     location.hash = 'dinner';
   });
 
@@ -204,9 +205,15 @@ function init({ areas, stations }, places, weather, rules) {
     const station = st(ask.station);
     const area = areas.find(a => a.id === station.area);
     const plan = planEvening(station, places, ask, pin);
+    last = plan && { plan, station };
+    if (plan && !pin) firsts = [plan.stops[0].p.id, ...plan.others.map(v => v.p.id)];
     if (!plan) {
       $('dnMap').innerHTML = '';
-      $('dnResult').innerHTML = `<p class="ores-empty">${hm(ask.arrive + SHOWER_MIN)} 이후 ${esc(station.name.ko)} 근처${ask.rain ? `(비 와서 걸어서 ${RAIN_WALK}분 안, 지붕 있는 곳만)` : ''}에 문을 연 곳이 없어요. 달리기 끝나는 시각을 당기거나 다른 스테이션을 골라 보세요.</p>`;
+      $('dnResult').innerHTML = emptyHtml({
+        title: '씻고 나서 갈 수 있는 저녁 가게가 없어요',
+        why: `${hm(ask.arrive + SHOWER_MIN)} 이후 ${station.name.ko} 근처${ask.rain ? `(비 와서 걸어서 ${RAIN_WALK}분 안, 지붕 있는 곳만)` : ''}에 문을 연 곳을 찾지 못했어요.`,
+        tips: ['달리기 끝나는 시각을 앞당겨 보세요', '같은 동네의 다른 스테이션을 골라 보세요', ask.rain ? '날씨를 "비 안 와요"로 바꾸면 걸어서 조금 더 먼 곳까지 찾아요' : '먹고 싶은 것을 바꿔 보세요']
+      });
       return;
     }
     const L = ask.lang;
@@ -251,7 +258,33 @@ function init({ areas, stations }, places, weather, rules) {
         </li>`).join('')}</ol>` : ''}`;
   }
 
-  drawForm(); draw();
+  // 결과 화면 도구: 로딩, 다시 받기(첫 가게를 다음 후보로), 입력 바꾸기, 친구에게 보낼 글
+  const first = { ...ask };
+  let last = null, firsts = [], altIdx = 0;
+  const kit = resultKit({
+    box: $('dnResult'), form: $('dnForm'), screen: 'dinner', kind: '달린 뒤 저녁 일정', dim: [$('dnMap')],
+    steps: ['샤워 끝나는 시간 계산하는 중', '걸어갈 수 있는 가게 찾는 중', '문 닫기 전에 돌 순서 정하는 중'],
+    draw,
+    again() {
+      if (firsts.length < 2) return null;
+      altIdx = (altIdx + 1) % firsts.length;
+      pin = altIdx ? firsts[altIdx] : null;
+      return altIdx === 0 ? '처음 추천한 일정으로 돌아왔어요.' : `첫 가게를 바꿔 다시 짰어요 (${altIdx + 1}/${firsts.length}).`;
+    },
+    copy() {
+      const { plan, station } = last;
+      const per = plan.stops.reduce((s, v) => s + v.p.won, 0);
+      return shareText('달린 뒤 저녁 일정', [
+        `🏁 ${hm(ask.arrive)} ${station.name.ko} 도착 → 샤워`,
+        ...plan.stops.map((s, i) => `${i + 1}. ${s.p.icon} ${s.p.name.ko} (${hm(s.start)}, 걸어서 ${s.walk}분 · ${s.p.menu.ko})`),
+        `1인 약 ${won(per)} · ${hm(plan.stops[plan.stops.length - 1].leave)}에 끝나요`,
+        '달리고 같이 먹자!'
+      ], 'dinner');
+    },
+    reset() { Object.assign(ask, first); pin = null; altIdx = 0; drawForm(); }
+  });
+
+  drawForm(); kit.run({ quiet: true });
 }
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });

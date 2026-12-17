@@ -428,6 +428,42 @@
   .ac-fig.thumb { flex: none; width: 72px; height: 72px; border-radius: 12px; }
   .ac-fig figcaption { display: none; position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 999px; background: rgba(23, 37, 43, .72); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.5; }
   .ac-fig.ai figcaption { display: block; }
+  /* 결과 화면 공통(js/result-kit.js): 로딩 · 도구 줄 · 결과 없음 */
+  .rk-loading { background: var(--navy); color: #fff; border-radius: 16px; padding: 18px 18px 16px; margin: 8px 0; text-align: center; }
+  .rk-scene { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto 10px; }
+  .rk-hill { fill: #22363e; }
+  .rk-route { fill: none; stroke: var(--orange); stroke-width: 3; stroke-dasharray: 6 6; stroke-linecap: round; animation: rk-dash 1s linear infinite; }
+  .rk-end { fill: var(--sand); }
+  .rk-runner { fill: var(--orange); stroke: #fff; stroke-width: 2; }
+  .rk-wind path { fill: none; stroke: var(--orange); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+  .rk-wind { animation: rk-wind 1.2s ease-in-out infinite; }
+  .rk-step { margin: 0 0 10px; font-weight: 700; font-size: 15px; }
+  .rk-steps { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 6px; }
+  .rk-steps li { width: 34px; height: 5px; border-radius: 999px; background: rgba(255,255,255,.18); font-size: 0; transition: background .2s; }
+  .rk-steps li.on { background: var(--orange); }
+  @keyframes rk-dash { to { stroke-dashoffset: -12; } }
+  @keyframes rk-wind { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(8px); } }
+  @media (prefers-reduced-motion: reduce) { .rk-route, .rk-wind { animation: none; } }
+  .rk-dimmed { opacity: .35; filter: grayscale(.4); transition: opacity .2s; }
+  .rk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+  .rk-btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .rk-btn:hover { border-color: var(--navy); }
+  .rk-btn.strong { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .rk-btn:focus-visible { outline: 2px solid var(--orange-deep); outline-offset: 2px; }
+  .rk-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--green); min-height: 0; }
+  .rk-note:empty { display: none; }
+  .rk-empty { display: flex; gap: 16px; align-items: flex-start; background: var(--sand); border: 1px dashed var(--line); border-radius: 16px; padding: 18px; margin: 8px 0; }
+  .rk-empty-art { flex: none; width: 120px; height: auto; }
+  .rk-empty-text { flex: 1; min-width: 0; }
+  .rk-empty-title { margin: 0 0 4px; font-size: 17px; font-weight: 800; color: var(--navy); }
+  .rk-empty-why { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+  .rk-empty-tip-head { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--orange-deep); }
+  .rk-empty-tips { margin: 0 0 12px; padding-left: 18px; font-size: 14px; }
+  .rk-empty-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rk-empty-actions .btn { width: auto; margin: 0; padding: 10px 16px; }
+  @media (max-width: 520px) { .rk-empty { flex-direction: column; } .rk-empty-art { width: 100%; max-width: 220px; } }
+  .rk-flash { animation: rk-flash 1.2s ease-out; border-radius: 12px; }
+  @keyframes rk-flash { 0% { box-shadow: 0 0 0 3px var(--orange); } 100% { box-shadow: 0 0 0 3px transparent; } }
   .ac-fig.thumb figcaption { right: 3px; bottom: 3px; padding: 0 4px; font-size: 8px; letter-spacing: -.2px; }
   .ac-out { margin: 6px 0 0; padding-left: 18px; }
   .ac-out li { margin-bottom: 3px; }

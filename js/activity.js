@@ -5,6 +5,7 @@
 
 import { heading, windFromDeg, weatherState, DEFAULT_RULES } from './routes.js';
 import { picture as drawPicture } from './picture.js';
+import { resultKit, emptyHtml, shareText } from './result-kit.js';
 // 활동 그림: 있으면 AI 표시를 붙이고, 없거나 못 불러오면 프로젝트 색 기본 그림(rules.defaultImage)을 보여 줘요
 const picture = (a, R, big) => drawPicture(a, big, { defaultImage: R.defaultImage, label: R.aiImageLabel });
 
@@ -169,15 +170,19 @@ export function plan(D, ask) {
   const all = candidates(D, ask).map(a => evaluate(a, D, ask, W));
   const ok = all.filter(a => !a.out).sort((p, q) => q.score - p.score);
   // 세 개를 고를 때 같은 종류가 겹치지 않게 먼저 골라요
+  // "다시 받기"면 ask.skip만큼 다음 활동을 맨 앞에 두고 골라요(0이면 점수 순서 그대로)
+  const rot = ok.length ? (ask.skip || 0) % ok.length : 0;
+  const pool = ok.slice(rot).concat(ok.slice(0, rot));
   const picks = [];
-  for (const a of ok) if (picks.length < 3 && !picks.some(p => p.kind === a.kind)) picks.push(a);
-  for (const a of ok) if (picks.length < 3 && !picks.includes(a)) picks.push(a);
-  picks.sort((p, q) => q.score - p.score);
+  for (const a of pool) if (picks.length < 3 && !picks.some(p => p.kind === a.kind)) picks.push(a);
+  for (const a of pool) if (picks.length < 3 && !picks.includes(a)) picks.push(a);
+  const [head, ...rest] = picks;
+  if (head) picks.splice(0, picks.length, head, ...rest.sort((p, q) => q.score - p.score));
   // 하고 싶던 것 중 날씨·동행 때문에 못 하게 된 것
   const swapped = ask.wants.filter(w => !ok.some(a => WANT_OF[a.kind] === w));
   // 뺀 활동은 하고 싶다고 고른 종류만 보여 줘요 (고르지 않은 달리기까지 늘어놓지 않게)
   const out = all.filter(a => a.out && (a.kind === 'indoor' || ask.wants.includes(WANT_OF[a.kind])));
-  return { W, picks, out, swapped };
+  return { W, picks, out, swapped, count: ok.length };
 }
 
 // ── 화면 ──────────────────────────────────────────────
@@ -230,11 +235,11 @@ function init(D) {
       if (k === 'kid') ask.stroller = v === '0-3';
       if (k === 'who' && v === 'family') ask.stroller = ask.kid === '0-3';
     }
-    pickIdx = 0; drawForm(); draw();
+    pickIdx = 0; ask.skip = 0; drawForm(); kit.run();
   });
   $('acResult').addEventListener('click', e => {
     const b = e.target.closest('[data-ac-pick]'); if (!b) return;
-    pickIdx = Number(b.dataset.acPick); draw();
+    pickIdx = Number(b.dataset.acPick); kit.run({ quiet: true });
     $('acResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
@@ -243,12 +248,18 @@ function init(D) {
     const q = { ...ask, rain: w.rain, windMs: w.windMs, month: ask.season === 'summer' ? 8 : nowMonth, stroller: ask.who === 'family' && ask.stroller };
     const r = plan(D, q);
     const R = D.rules;
+    last = { r, q, w };
     let alert = '';
     if (r.W.stop) alert = `<p class="rt-alert">🌪️ 바람이 ${w.windMs}m/s로 아주 세요(${R.windStop}m/s 이상). 바다·오름·달리기는 쉬고 지붕 아래 활동으로 바꿨어요.</p>`;
     else if (r.swapped.length) alert = `<p class="rt-alert soft">${r.W.rain ? '☔ 비 예보라 ' : r.W.strong ? '💨 바람이 세서 ' : ''}${r.swapped.map(x => WANT_NAME[x]).join(', ')} 대신 ${r.W.rain || r.W.strong ? '날씨에' : '동행에'} 맞는 활동으로 바꿨어요. 이유는 아래 "이번엔 뺀 활동"에 있어요.</p>`;
     else if (r.W.rain || r.W.strong) alert = `<p class="rt-alert soft">${r.W.rain ? '☔ 비 예보라 젖거나 미끄러운 길을' : '💨 바람이 세서 탁 트인 길을'} 뒤로 미뤘어요.</p>`;
     if (!r.picks.length) {
-      $('acResult').innerHTML = alert + `<p class="ores-empty">조건에 맞는 활동이 없어요. 쓸 시간을 늘리거나 나설 때를 앞당겨 보세요.</p>` + outList(r);
+      $('acResult').innerHTML = alert + emptyHtml({
+        title: '오늘 조건에 맞는 활동이 없어요',
+        why: `${ask.start}시에 나서서 ${ask.hours}시간 안에 다녀오고 씻을 수 있는 활동을 찾지 못했어요.`,
+        tips: ['쓸 시간을 늘려 보세요', '나설 때를 앞당겨 보세요 (문 닫는 시간에 걸린 곳이 있어요)', '하고 싶은 것을 하나 더 골라 보세요'],
+        extra: outList(r)
+      });
       return;
     }
     const p = r.picks[Math.min(pickIdx, r.picks.length - 1)];
@@ -304,11 +315,38 @@ function init(D) {
     const [area, sky] = b.dataset.activity.split('|');
     if (D.areas.some(a => a.id === area)) ask.area = area;
     if (sky) ask.sky = sky;
-    pickIdx = 0; drawForm(); draw();
+    pickIdx = 0; ask.skip = 0; drawForm(); kit.run({ quiet: true });
     location.hash = 'activity';
   });
 
-  drawForm(); draw();
+  // 결과 화면 도구: 로딩, 다시 받기(다음 활동을 맨 앞에), 입력 바꾸기, 친구에게 보낼 글
+  const first = { ...ask, wants: [...ask.wants] };
+  let last = null;
+  const kit = resultKit({
+    box: $('acResult'), form: $('acForm'), screen: 'activity', kind: '오늘 할 일',
+    steps: ['날씨와 바람 살피는 중', '함께 가는 사람에 맞추는 중', '씻고 저녁까지 시간표 짜는 중'],
+    draw,
+    again() {
+      const n = last?.r.count || 0; if (n < 2) return null;
+      ask.skip = ((ask.skip || 0) + 1) % n; pickIdx = 0;
+      return ask.skip === 0 ? '처음 추천한 활동으로 돌아왔어요.' : `다른 활동을 앞에 두고 다시 골랐어요 (${ask.skip + 1}/${n}).`;
+    },
+    copy() {
+      const { r } = last, p = r.picks[Math.min(pickIdx, r.picks.length - 1)], s = D.st[p.station];
+      const who = { solo: '혼자', pair: '둘이', family: '아이랑 같이' }[ask.who];
+      return shareText('오늘 할 일', [
+        `${p.icon} ${p.name}`,
+        p.intro,
+        `${who} · ${hm(p.rows[0][0])} 출발 · 샤워까지 ${dur(p.total)} · ${won(p.sum)}`,
+        `🚿 씻는 곳: ${s.name.ko}`,
+        r.picks.length > 1 ? `다른 후보: ${r.picks.filter(a => a !== p).map(a => a.name).join(', ')}` : '',
+        '이거 같이 할래?'
+      ], 'activity');
+    },
+    reset() { Object.assign(ask, first, { wants: [...first.wants], skip: 0 }); pickIdx = 0; drawForm(); }
+  });
+
+  drawForm(); kit.run({ quiet: true });
 }
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });

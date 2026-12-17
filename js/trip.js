@@ -2,6 +2,7 @@
 // 캐리어 맡기기 → 바람 등지고 달리기 → 도착 스테이션에서 캐리어 받고 샤워 → 공항까지 시간표와 비용을 만들어요.
 // 코스는 편도 코스 찾기(js/routes.js)의 findRoutes를 그대로 써요.
 
+import { resultKit, emptyHtml, shareText } from './result-kit.js';
 import { findRoutes, windFromDeg, LEVELS, DEFAULT_RULES, weatherState } from './routes.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,8 +40,9 @@ export function makePlan(stations, courses, trip, ask) {
     // 비·센 바람이면 findRoutes가 미끄럽지 않고 덜 트인 길을, 한 단계 짧은 거리로 골라요
     const routes = findRoutes(stations, courses, { area: ask.area, km, night: false, lang: 'ko', windFrom: ask.windFrom, windMs: ask.windMs, rain: ask.rain, rules: ask.rules });
     for (const mode of ['bus', 'taxi']) {
-      const fit = routes.map(r => schedule(r, mode, ask, trip)).find(s => s.ok);
-      if (fit) return { ...fit, km, shortened: km !== ask.km };
+      // 시간 안에 되는 코스가 여럿이면 ask.skip번째를 골라요("다시 받기")
+      const fits = routes.map(r => schedule(r, mode, ask, trip)).filter(s => s.ok);
+      if (fits.length) return { ...fits[(ask.skip || 0) % fits.length], km, shortened: km !== ask.km, alts: fits.length };
     }
   }
   return null;
@@ -85,15 +87,21 @@ function init({ areas, stations }, courses, trip, weather, rules) {
     }
     else if (['checkout', 'flight', 'km'].includes(k)) ask[k] = Number(v);
     else ask[k] = v;
-    drawForm(); drawPlan();
+    ask.skip = 0;
+    drawForm(); kit.run();
   });
 
   function drawPlan() {
     const out = $('tpResult');
     const before = trip.times.airportBeforeMin[ask.flightType];
     const p = makePlan(stations, courses, trip, ask);
+    last = p;
     if (!p) {
-      out.innerHTML = `<p class="ores-empty">체크아웃부터 비행기까지 ${dur(ask.flight - ask.checkout)}이라, 이 동네에서는 ${LEVELS[0][0]}km를 달려도 씻고 공항까지 가기 어려워요. 공항에 가까운 제주시 탑동을 골라 보거나 비행기 시간을 늦춰 보세요.</p>`;
+      out.innerHTML = emptyHtml({
+        title: '이 시간 안에 달리고 공항까지 가는 계획이 없어요',
+        why: `체크아웃부터 비행기까지 ${dur(ask.flight - ask.checkout)}이라, 이 동네에서는 가장 짧은 ${LEVELS[0][0]}km를 달려도 씻고 공항에 제때 닿기 어려워요.`,
+        tips: [ask.area !== 'jeju-city' ? '공항에 가까운 제주시 탑동을 골라 보세요' : '', '더 늦은 비행기 시간을 골라 보세요', '체크아웃 시간을 앞당겨 보세요', ask.flightType === 'international' ? '국제선은 공항에 2시간 전까지 가야 해서 시간이 더 빠듯해요' : ''].filter(Boolean)
+      });
       return;
     }
     const r = p.r, P = trip.prices, T = trip.times;
@@ -164,7 +172,32 @@ function init({ areas, stations }, courses, trip, weather, rules) {
       </div>`;
   }
 
-  drawForm(); drawPlan();
+  // 결과 화면 도구: 로딩, 다시 받기(같은 시간에 되는 다른 코스), 입력 바꾸기, 친구에게 보낼 글
+  const first = { ...ask };
+  let last = null;
+  const kit = resultKit({
+    box: $('tpResult'), form: $('tpForm'), screen: 'trip', kind: '체크아웃 날 짐·샤워 계획',
+    steps: ['비행기 시간에서 거꾸로 재는 중', '캐리어 맡길 스테이션 찾는 중', '샤워하고 공항 가는 길 맞추는 중'],
+    draw: drawPlan,
+    again() {
+      if (!last || last.alts < 2) return null;
+      ask.skip = ((ask.skip || 0) + 1) % last.alts;
+      return ask.skip === 0 ? '처음 추천한 계획으로 돌아왔어요.' : `다른 코스로 다시 짰어요 (${ask.skip + 1}/${last.alts}).`;
+    },
+    copy() {
+      const p = last, r = p.r;
+      return shareText('체크아웃 날 짐·샤워 계획', [
+        `🧳 ${hm(ask.checkout)} 체크아웃 → ✈️ ${hm(ask.flight)} 비행기`,
+        `🏃 ${r.from.name.ko} → ${r.to.name.ko} ${r.c.km}km (약 ${r.minutes}분)`,
+        `캐리어는 ${r.from.name.ko}에 맡기고 도착해서 ${r.to.name.ko}에서 받아요`,
+        `🚿 ${hm(p.showerEnd)} 샤워 끝 → ${p.mode === 'bus' ? '🚌 버스' : '🚕 택시'}로 공항 ${p.ride}분`,
+        '마지막 날도 같이 한 바퀴 달리고 가자!'
+      ], 'trip');
+    },
+    reset() { Object.assign(ask, first); ask.skip = 0; drawForm(); }
+  });
+
+  drawForm(); kit.run({ quiet: true });
 }
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });

@@ -2,6 +2,7 @@
 // (1) 조건에 맞는 오름 3곳을 이유와 함께 추천하고 (2) 전체 오름을 조건으로 걸러 보여 줘요.
 
 import { picture } from './picture.js'; // 오름 그림(없으면 프로젝트 색 기본 그림)
+import { resultKit, emptyHtml, shareText } from './result-kit.js';
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lvlClass = { '쉬움': 'easy', '보통': 'mid', '어려움': 'hard' };
 
@@ -46,14 +47,16 @@ export function recommend(oreums, ask) {
 
   // 점수가 같으면 더 짧은 오름을 먼저
   scored.sort((a, b) => b.score - a.score || a.o.climbMinutes - b.o.climbMinutes);
-  const top = scored.slice(0, 3);
+  // "다시 받기"면 ask.skip묶음(3곳씩) 뒤의 오름을 보여 줘요
+  const start = scored.length > 3 ? ((ask.skip || 0) * 3) % scored.length : 0;
+  const top = scored.slice(start).concat(scored.slice(0, start)).slice(0, 3);
 
   // 맑은 날 추천인데 1위가 비에 약하면, 비가 오면 갈 곳을 하나 더 알려 줘요
   let rainBackup = null;
   if (!ask.rainy && top[0] && !top[0].o.rainyDayOk) {
     rainBackup = scored.find(s => s.o.rainyDayOk && !top.includes(s)) || scored.find(s => s.o.rainyDayOk) || null;
   }
-  return { top, rainBackup, poolSize: pool.length };
+  return { top, rainBackup, poolSize: pool.length, rounds: Math.ceil(scored.length / 3) };
 }
 
 // ── 화면 ──────────────────────────────────────────────
@@ -101,7 +104,8 @@ function init(oreums, weather) {
     else if (k === 'rainy' || k === 'stroller') ask[k] = v === 'true';
     else if (k === 'companion') ask.companion = ask.companion === v ? '' : v; // 다시 누르면 풀려요
     else ask[k] = v;
-    drawForm(); drawPick();
+    ask.skip = 0;
+    drawForm(); kit.run();
   });
 
   function card(s, rank) {
@@ -119,10 +123,15 @@ function init(oreums, weather) {
   }
 
   function drawPick() {
-    const { top, rainBackup, poolSize } = recommend(oreums, ask);
+    const { top, rainBackup, poolSize, rounds } = recommend(oreums, ask);
+    last = { top, rounds };
     const out = $('pickResult');
     if (!top.length) {
-      out.innerHTML = '<p class="ores-empty">조건에 맞는 오름이 없어요. 시간을 늘리거나 유모차 조건을 빼 보세요.</p>';
+      out.innerHTML = emptyHtml({
+        title: '조건에 맞는 오름이 없어요',
+        why: `${ask.stroller ? '유모차로 갈 수 있고 ' : ''}${ask.time ? `왕복 ${ask.time}분 안에 다녀올 수 있는 ` : ''}오름을 찾지 못했어요.`,
+        tips: [ask.time ? '시간을 "상관없음"이나 더 길게 바꿔 보세요' : '', ask.stroller ? '유모차 조건을 빼 보세요 (유모차로 갈 수 있는 오름은 적어요)' : ''].filter(Boolean)
+      });
       return;
     }
     out.innerHTML =
@@ -166,7 +175,14 @@ function init(oreums, weather) {
     const shown = oreums.filter(match);
     count.textContent = `${shown.length}곳 / 전체 ${oreums.length}곳`;
     reset.hidden = !Object.keys(picked).length;
-    if (!shown.length) { list.innerHTML = '<p class="ores-empty">조건에 맞는 오름이 없어요. 조건을 하나 빼 보세요.</p>'; return; }
+    if (!shown.length) {
+      list.innerHTML = emptyHtml({
+        title: '이 조건을 모두 갖춘 오름이 없어요',
+        why: `고른 조건: ${Object.values(picked).join(' · ')}`,
+        tips: ['조건을 하나 빼 보세요', '분위기나 동행을 다른 것으로 바꿔 보세요']
+      });
+      return;
+    }
     list.innerHTML = shown.map(o => `
       <details class="ore" id="ore-${esc(o.id)}">
         <summary>
@@ -198,10 +214,39 @@ function init(oreums, weather) {
     drawList();
   });
   reset.addEventListener('click', clearFilters);
+  // 전체 목록이 비었을 때의 "입력 바꾸기"·"처음 조건으로"
+  list.addEventListener('click', e => {
+    const b = e.target.closest('[data-rk]'); if (!b) return;
+    if (b.dataset.rk === 'reset') clearFilters();
+    else filterBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // 추천 결과 화면 도구: 로딩, 다시 받기(다음 3곳), 입력 바꾸기, 친구에게 보낼 글
+  const first = { ...ask };
+  let last = null;
+  const kit = resultKit({
+    box: $('pickResult'), form: pickForm, screen: 'oreums', kind: '오름 추천',
+    steps: ['오름 25곳 살펴보는 중', '체력·시간에 맞는 곳 고르는 중', '오늘 날씨에 맞춰 순서 정하는 중'],
+    draw: drawPick,
+    again() {
+      const n = last?.rounds || 0; if (n < 2) return null;
+      ask.skip = ((ask.skip || 0) + 1) % n;
+      return ask.skip === 0 ? '처음 추천한 3곳으로 돌아왔어요.' : `다음 후보 3곳이에요 (${ask.skip + 1}/${n}).`;
+    },
+    copy() {
+      return shareText('오름 추천', [
+        `${ask.companion ? ask.companion + ' · ' : ''}${ask.rainy ? '비 오는 날' : '맑은 날'} · 체력 ${ask.energy}${ask.time ? ` · 왕복 ${ask.time}분 안` : ''}`,
+        ...last.top.map((s, i) => `${i + 1}. ⛰️ ${s.o.name} (${s.o.region} · ${s.o.difficulty} · 왕복 약 ${roundTrip(s.o)}분)`),
+        last.top[0] ? `→ ${last.top[0].o.intro}` : '',
+        '이번 주말 같이 오를래?'
+      ], 'oreums');
+    },
+    reset() { Object.assign(ask, first, { skip: 0 }); drawForm(); }
+  });
 
   $('oreLabel').textContent = `제주 오름 · ${oreums.length}곳`;
   $('homeOreumCount').textContent = `오름 ${oreums.length}곳 중 나에게 맞는 3곳 추천받기`;
-  drawForm(); drawPick(); drawFilters(); drawList();
+  drawForm(); kit.run({ quiet: true }); drawFilters(); drawList();
 }
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
