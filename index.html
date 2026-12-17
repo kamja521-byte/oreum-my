@@ -420,9 +420,13 @@
   .rt-alert { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #f3d9d5; color: #7a2418; font-size: 14px; font-weight: 600; }
   #acForm .row > b { width: 76px; }
   .ac-intro { font-size: 14px; margin: -4px 0 12px; }
-  .ac-img { display: block; width: 100%; max-width: 420px; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 16px; margin: 0 0 12px; background: var(--navy); }
-  .ac-thumb { flex: none; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: var(--navy); }
-  .ac-thumb.none { display: grid; place-items: center; font-size: 28px; }
+  .ac-fig { position: relative; margin: 0; overflow: hidden; background: var(--navy); }
+  .ac-fig img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ac-fig.big { width: 100%; max-width: 420px; aspect-ratio: 1; border-radius: 16px; margin: 0 0 12px; }
+  .ac-fig.thumb { flex: none; width: 72px; height: 72px; border-radius: 12px; }
+  .ac-fig figcaption { display: none; position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 999px; background: rgba(23, 37, 43, .72); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.5; }
+  .ac-fig.ai figcaption { display: block; }
+  .ac-fig.thumb figcaption { right: 3px; bottom: 3px; padding: 0 4px; font-size: 8px; letter-spacing: -.2px; }
   .ac-out { margin: 6px 0 0; padding-left: 18px; }
   .ac-out li { margin-bottom: 3px; }
   .rt-alert.soft { background: #e6eef2; color: var(--navy); font-weight: 500; }

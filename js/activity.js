@@ -11,6 +11,12 @@ const dur = m => `${Math.floor(m / 60) ? `${Math.floor(m / 60)}시간 ` : ''}${m
 const won = n => n.toLocaleString('ko-KR') + '원';
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+// 활동 그림: 있으면 AI로 만든 그림에 작은 표시를 붙이고, 없거나 못 불러오면 프로젝트 색 기본 그림을 보여 줘요
+function picture(a, R, big) {
+  const def = R.defaultImage, ai = !!a.image;
+  const img = `<img src="${esc(a.image || def)}" alt="${big ? esc(a.name) + ' 그림' : ''}" width="${big ? 501 : 72}" height="${big ? 501 : 72}"${big ? '' : ' loading="lazy"'} onerror="this.onerror=null;this.src='${esc(def)}';this.parentNode.classList.remove('ai')">`;
+  return `<figure class="ac-fig ${big ? 'big' : 'thumb'}${ai ? ' ai' : ''}">${img}<figcaption>${esc(R.aiImageLabel)}</figcaption></figure>`;
+}
 const KIND = { run: '달리기', walk: '걷기', oreum: '오름', sea: '바다', indoor: '실내' };
 const WANT_OF = { run: 'run', walk: 'walk', oreum: 'walk', sea: 'sea' }; // "걷기·오름"은 걷기와 오름 둘 다
 const WANT_NAME = { run: '달리기', walk: '걷기·오름', sea: '바다 물놀이' };
@@ -253,7 +259,7 @@ function init(D) {
     const strollerTxt = p.stroller === true ? '○ 끝까지' : p.stroller === 'partial' ? '△ 일부' : '× 못 가요';
     const main = `
       <div class="rt-main">
-        ${p.image ? `<img class="ac-img" src="${esc(p.image)}" alt="${esc(p.name)} 그림" width="501" height="501">` : ''}
+        ${picture(p, D.A.rules, true)}
         <p class="label">${pickIdx === 0 ? '오늘 이렇게 해 보세요' : '다른 활동'} · ${KIND[p.kind]}</p>
         <h3 class="rt-title">${p.icon} ${esc(p.name)}</h3>
         <p class="ac-intro">${esc(p.intro)}</p>
@@ -281,7 +287,7 @@ function init(D) {
     const list = others.length ? `
       <p class="pick-head">이런 활동도 맞아요</p>
       <ol class="picks">${others.map(([a, i]) => `
-        <li class="pick"><span class="rank">${i + 1}</span>${a.image ? `<img class="ac-thumb" src="${esc(a.image)}" alt="" width="72" height="72" loading="lazy">` : `<span class="ac-thumb none" aria-hidden="true">${a.icon}</span>`}<div class="grow">
+        <li class="pick"><span class="rank">${i + 1}</span>${picture(a, D.A.rules, false)}<div class="grow">
           <strong>${a.icon} ${esc(a.name)}</strong>
           <p class="meta">${KIND[a.kind]} · 샤워까지 ${dur(a.total)} · ${esc(D.st[a.station].name.ko)}${a.fam ? ' · 가족 샤워실' : ''} · ${won(a.sum)}</p>
           <p class="intro">${esc(a.intro)}</p>

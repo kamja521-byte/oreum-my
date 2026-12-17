@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <!-- 그림이 없는 활동에 쓰는 기본 그림: 바다 남색 하늘, 노을 주황 해, 오름 능선과 바다, 바람선. 글자 없음 -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17252B"/>
+      <stop offset=".62" stop-color="#3B5560"/>
+      <stop offset=".9" stop-color="#F2A57E"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22363E"/>
+      <stop offset="1" stop-color="#17252B"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="500" fill="url(#sky)"/>
+  <circle cx="250" cy="286" r="44" fill="#F2A57E"/>
+  <!-- 오름 능선 -->
+  <path d="M0 330 C60 300 110 250 170 248 C220 246 250 300 300 306 C350 312 390 270 430 262 C465 256 485 280 500 292 L500 360 L0 360 Z" fill="#17252B"/>
+  <path d="M150 250 C165 236 185 236 198 250" fill="none" stroke="#3B5560" stroke-width="4" stroke-linecap="round"/>
+  <!-- 바다 -->
+  <rect y="352" width="500" height="148" fill="url(#sea)"/>
+  <path d="M206 360 h88" stroke="#F2A57E" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+  <path d="M222 378 h56" stroke="#F2A57E" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+  <path d="M236 394 h28" stroke="#F2A57E" stroke-width="3" stroke-linecap="round" opacity=".4"/>
+  <!-- 모래 바닷가 -->
+  <path d="M0 450 C90 430 170 442 250 436 C340 430 420 440 500 428 L500 500 L0 500 Z" fill="#F6F4EF"/>
+  <!-- 바람선 -->
+  <g fill="none" stroke="#F2A57E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".75">
+    <path d="M70 120 h70 m-14 -11 l14 11 l-14 11"/>
+    <path d="M210 160 h90 m-14 -11 l14 11 l-14 11"/>
+    <path d="M330 100 h70 m-14 -11 l14 11 l-14 11"/>
+  </g>
+</svg>

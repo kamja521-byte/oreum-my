@@ -1,8 +1,10 @@
 {
-  "note": "날씨·동행별 활동 바꾸기에 쓰는 예시 데이터예요. 걷기·해변·실내 활동과 그 그림(images/activities, Gemini로 만든 2×2 그림 images/sheets를 칸별로 자름), 동네별 가까운 오름, 스테이션별 가족 샤워실·장비 대여, 아이 걸음 기준을 담았어요. 시간·경사·유모차 가능 여부·물놀이 철은 화면 시안용 어림값이라 현장 확인이 필요해요. 달리기 활동은 data/courses.json에서, 오름 정보는 data/oreums.json에서 가져와요.",
+  "note": "날씨·동행별 활동 바꾸기에 쓰는 예시 데이터예요. 걷기·해변·실내 활동과 그 그림(images/activities, Gemini로 만든 2×2 그림 images/sheets를 칸별로 자름. 화면에 'AI로 만든 이미지'라고 표시해요. 그림이 없는 항목은 프로젝트 색으로 그린 default.svg를 보여 줘요), 동네별 가까운 오름, 스테이션별 가족 샤워실·장비 대여, 아이 걸음 기준을 담았어요. 시간·경사·유모차 가능 여부·물놀이 철은 화면 시안용 어림값이라 현장 확인이 필요해요. 달리기 활동은 data/courses.json에서, 오름 정보는 data/oreums.json에서 가져와요.",
   "rules": {
     "showerMin": 25,
     "runImage": "images/activities/run-default.png",
+    "defaultImage": "images/activities/default.svg",
+    "aiImageLabel": "AI로 만든 이미지",
     "kidPace": { "none": 1, "0-3": 1.5, "4-7": 1.6, "8-12": 1.25 },
     "kidMaxWalkKm": { "0-3": 3, "4-7": 2, "8-12": 4 },
     "kidRunMaxKm": { "8-12": 2.5 },
