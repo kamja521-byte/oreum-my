@@ -417,6 +417,8 @@ export function tidyAi(a, D, text, prev = {}, opt = {}) {
   // 태풍·센 바람·비는 안전에 관한 말이라, AI가 놓쳐도 꼭 조건에 넣어요
   const sky = parseSky(text);
   if (sky) a.slots = { ...a.slots, sky, ...(sky === 'strong' ? {} : { rain: true }) };
+  // 거리를 숫자로 말했으면 그 값을 써요. 날씨 때문에 줄이는 일은 계산이 이유와 함께 해요
+  if (!opt.picked && a.task !== 'activity' && [...text.matchAll(/\d\s*(km|킬로|키로|公里)/gi)].length === 1) a.slots = { ...a.slots, km: parseKm(text) };
   if (!opt.picked) a = dropGuesses(a, text, prev, S, { asked: opt.asked || 0 });
   // 무엇을 원하는지 아직 모르면 코스로 넘겨짚지 않고 세 과제 중에 고르게 해요
   if (a.type === 'ask' && !prev.task && !sky && !detectTask(text) && !uncovered(text)
