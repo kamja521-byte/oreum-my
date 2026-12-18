@@ -532,6 +532,7 @@ document.addEventListener('click', e => {
   if (b?.dataset.chatTask && !state.history.length) startTask(b.dataset.chatTask);
 });
 
+$('chatPrivacy').hidden = AI.kind === 'server'; // 테스트 서버의 말은 Google로 가지 않아요
 const ready = Promise.all([loadData(), checkAi()]); // 데이터와 AI를 함께 확인하고 대화를 시작해요
 window.askAgent = askAgent; // index.html의 대화 send()가 이 함수를 불러요
 $('chatReset').addEventListener('click', () => { if (!busy) startOver(); });

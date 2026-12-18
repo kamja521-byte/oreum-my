@@ -16,6 +16,8 @@
   도구·인터넷·MCP는 모두 끈 채로 돌려서, 함께 넘긴 데이터 밖으로 나가지 못해요.
 - 돌아온 답의 스테이션·코스·가게 id가 data/ 에 실제로 있는지 서버가 다시 확인하고,
   없는 것은 빼고 notes에 적어요. 화면에 보여 줄 이름·거리·가격은 데이터에서 채워요.
+- python ai-server/server.py --subagent 로 열면 claude 명령을 새로 띄우지 않고, Claude Code에서 띄운
+  하위 에이전트 하나가 기다리고 있다가 답해요(ai-server/bridge.py).
 - API 키는 쓰지 않아요. claude 명령에 로그인된 계정으로 돌아가요(질문마다 조금씩 사용량이 들어요).
 """
 import json
@@ -27,11 +29,14 @@ import tempfile
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
+import bridge
 from agent_core import MAX_ASKS, PROMPT, ROOT, answer, clean_history, data_text, load_data, parse_json  # noqa: F401
 
 PORT = int(os.environ.get('PORT', '8787'))
 MODEL = os.environ.get('AGENT_MODEL', 'sonnet')
 TIMEOUT = 150  # 초
+WAITING = '--subagent' in sys.argv  # 기다리는 하위 에이전트에게 물어볼지
+HOSTS = {f'localhost:{PORT}', f'127.0.0.1:{PORT}'}
 
 
 def ask_subagent(data, turn):
@@ -76,12 +81,18 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == '/api/health':
+            if WAITING:
+                return self.send_json(200, {'ok': bridge.agent_ready(), 'model': 'subagent'})
             return self.send_json(200, {'ok': True, 'model': MODEL})
         return super().do_GET()
 
     def do_POST(self):
         if self.path != '/api/agent':
             return self.send_json(404, {'error': '없는 주소예요'})
+        # 다른 사이트가 몰래 이 서버의 AI에게 말을 걸지 못하게, 이 주소에서 온 말만 받아요
+        origin = self.headers.get('Origin')
+        if self.headers.get('Host') not in HOSTS or (origin and origin.removeprefix('http://') not in HOSTS):
+            return self.send_json(403, {'error': '이 주소에서는 쓸 수 없어요'})
         try:
             body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
             message = str(body.get('message', '')).strip()[:500]
@@ -93,12 +104,13 @@ class Handler(SimpleHTTPRequestHandler):
                 asked = max(0, int(body.get('asked', 0)))
             except (TypeError, ValueError):
                 asked = 0
-            result, cost = answer(message, data, body.get('slots'), clean_history(body.get('history')), asked, ask_subagent)
+            result, cost = answer(message, data, body.get('slots'), clean_history(body.get('history')), asked,
+                                  bridge.ask_waiting_agent if WAITING else ask_subagent)
             result['seconds'] = round(time.time() - t0, 1)
             print(f'[agent] {result["type"]} {result["seconds"]}s ${cost} · {message[:60]}', flush=True)
             return self.send_json(200, result)
-        except subprocess.TimeoutExpired:
-            return self.send_json(504, {'error': f'AI가 {TIMEOUT}초 안에 답하지 못했어요. 다시 보내 주세요.'})
+        except (subprocess.TimeoutExpired, TimeoutError):
+            return self.send_json(504, {'error': f'AI가 {bridge.WAIT_REPLY if WAITING else TIMEOUT}초 안에 답하지 못했어요. 다시 보내 주세요.'})
         except Exception as e:  # 화면에 이유를 보여 주고, 서버 창에도 남겨요
             print('[agent] error:', e, file=sys.stderr, flush=True)
             return self.send_json(500, {'error': f'AI 답을 받지 못했어요: {e}'})
@@ -111,5 +123,7 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     if not PROMPT.exists():
         sys.exit(f'지시문이 없어요: {PROMPT}')
+    if WAITING:
+        bridge.reset()
     print(f'런스테이션 제주 AI 테스트 서버: http://localhost:{PORT}/#chat  (끄려면 Ctrl+C)', flush=True)
     ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()

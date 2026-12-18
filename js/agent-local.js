@@ -121,8 +121,9 @@ function parseCheckoutTimes(t, slots, lastAsk) {
   for (const [, c] of clauses(t)) {
     const co = [...c.matchAll(new RegExp(CHECKOUT_CUE.source, 'gi'))].map(m => ['checkout', m.index]);
     const fl = [...c.matchAll(new RegExp(FLIGHT_CUE.source, 'gi'))].map(m => ['flight', m.index]);
-    const cues = [...co, ...fl];
     for (const v of findTimes(c)) {
+      // "11시에 나와"처럼 "나와"는 앞에 있는 시각의 말이에요. "숙소에서 나와 6시 비행기"의 6시는 체크아웃이 아니에요
+      const cues = [...co, ...fl].filter(([, i]) => i > v.idx || !c.startsWith('나와', i));
       // 버튼으로 이미 고른 시각(조건에 들어간 값)은 다시 읽지 않아요
       const same = [hhmm(v.h, v.m), hhmm(to24(v), v.m)];
       if (same.includes(slots.flight) || same.includes(slots.checkout)) continue;

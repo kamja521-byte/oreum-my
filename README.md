@@ -110,6 +110,18 @@ python ai-server/server.py
 7. 말할 때마다 이 컴퓨터의 Claude Code(`claude` 명령)가 하위 에이전트로 한 번 떠요. `prompts/system-prompt.md`를 지시로 받고, `data/`의 JSON만 보고 골라요. 도구·인터넷·MCP는 끈 채로 돌아가요.
 8. 서버가 AI가 고른 스테이션·코스·가게 id를 `data/`와 맞춰 보고, 없는 것은 빼요. **틀리면 안 되는 값은 서버가 다시 계산해요:** 바람 방향(맞바람이면 출발·도착을 바꿔요), 예상 시간, 걷는 시간, 강풍(14m/s 이상이면 코스를 빼요), 밤길·비 주의, 너무 먼 가게·비 오는 날 바깥 자리·인원에 안 맞는 가게.
 
+#### 하위 에이전트 하나가 계속 답하게 하기
+
+질문마다 새로 띄우지 않고, Claude Code에서 띄운 하위 에이전트 하나가 기다리고 있다가 답하게 할 수도 있어요.
+
+```powershell
+python ai-server/server.py --subagent
+```
+
+1. 위 명령으로 서버를 열고, Claude Code에 "하위 에이전트를 띄워 대화창 AI 역할을 맡겨 줘"라고 부탁해요.
+2. 하위 에이전트는 `prompts/system-prompt.md`를 지시로 읽고, `python ai-server/bridge.py next`로 말을 기다렸다가 JSON으로 답해요. 말은 `ai-server/.queue/` 폴더의 파일로만 오가요(GitHub에는 올리지 않아요).
+3. 하위 에이전트가 없거나 85초 안에 답하지 못하면, 대화창은 규칙 기반 대화로 이어져요.
+
 API 키는 필요 없고 `claude`에 로그인된 계정을 써요. 질문 하나에 약 0.1달러 정도 사용량이 들어요.
 
 ### 대화 기능 (공개 사이트에서 AI로, Vercel 함수)
