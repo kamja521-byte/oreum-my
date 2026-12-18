@@ -15,6 +15,7 @@
 import { makePlan, planHtml as tripPlanHtml, noPlanHtml } from './trip.js';
 import { windFromDeg, DEFAULT_RULES } from './routes.js';
 import { checkHtml } from './result-kit.js';
+import { favBtn } from './fav.js';
 import { localAnswer, tidyAi, TASKS } from './agent-local.js';
 import { checkoutAlts, activityAlts, dinnerAlts, noFood } from './agent-alt.js';
 import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
@@ -315,6 +316,7 @@ function planHtml(a) {
       <small>가는 길: ${esc(c.via.ko)} · 짐 맡기기 ${esc(c.from.hours)} · 도착 샤워 ${c.to.showers}칸 (${esc(c.to.hours)})</small>
       ${a.weather ? `<small>${a.weather.said ? '말씀하신 바람으로 계산' : '오늘 바람(예시)'}: ${esc(a.weather.windDir)} ${a.weather.windMs}m/s · 비 올 확률 ${a.weather.rainChance}%</small>` : ''}
       ${whyList(c.reasons)}
+      ${favBtn('course', c.courseId, '이 코스')}
       ${checkHtml(c.check)}
     </div>`);
   if (a.dinner?.length) parts.push(`
@@ -323,7 +325,7 @@ function planHtml(a) {
       ${a.dinner.map((d, i) => `
         <strong>${i + 1}. ${d.icon} ${esc(nameOf(d.name, L))}</strong>
         <small>${esc(d.kind)} · ${i ? '앞 가게에서' : '도착 스테이션에서'} 걸어서 ${d.walkMin}분 · ${esc(d.hours)} · 1인 약 ${won(d.won)} · ${esc(nameOf(d.menu, L))}</small>
-        ${whyList(d.reasons)}${checkHtml(d.check)}`).join('')}
+        ${whyList(d.reasons)}${checkHtml(d.check)}${favBtn('place', d.id, d.name.ko)}`).join('')}
     </div>`);
   if (!c) parts.push(altsHtml([{ t: '지붕 아래에서 할 수 있는 활동을 찾아볼 수 있어요.', go: '날씨에 맞는 활동 찾기', say: '날씨와 동행에 맞는 활동을 골라 주세요', slots: { task: 'activity' } }]));
   else if (DATA) parts.push(altsHtml(dinnerAlts(a, { stations: DATA.stations, places: PLACES }), '원하신 종류를 못 넣은 까닭'));
@@ -492,7 +494,9 @@ async function askAgent(text, opt = {}) {
       wireAsk(bubble('ai ag-answer', askHtml(a)), a);
     } else {
       state.asked = 0; // 조건이 다 모였으니, 다음 말(예: "비 온대, 바꿔 줘")은 새로 고치는 요청이에요
-      bubble('ai ag-answer', (a.task === 'checkout' ? checkoutHtml(a) : a.task === 'activity' ? activityHtml(a) : planHtml(a)) + moreHtml(a));
+      const el = bubble('ai ag-answer', (a.task === 'checkout' ? checkoutHtml(a) : a.task === 'activity' ? activityHtml(a) : planHtml(a)) + moreHtml(a));
+      el.plan = { task: a.task, slots: a.slots }; // 저장하기(js/account.js)가 읽어요
+      if (el.querySelector('.ag-card > strong, .rt-title')) el.querySelector('.ag-more').insertAdjacentHTML('beforebegin', '<button type="button" class="btn ghost" data-save-plan>💾 내 계획에 저장하기</button>');
     }
   } catch (e) {
     wait.remove();
@@ -537,6 +541,8 @@ document.addEventListener('click', e => {
 
 $('chatPrivacy').hidden = AI.kind === 'server'; // 테스트 서버의 말은 Google로 가지 않아요
 const ready = Promise.all([loadData(), checkAi()]); // 데이터와 AI를 함께 확인하고 대화를 시작해요
+// 내 기록의 "이 조건으로 다시 짜기": 조건이 다 있어서 AI를 부르지 않고 바로 계산해요
+window.redoPlan = slots => { if (busy) return; startOver(); state.slots = { ...slots }; state.asked = 9; say('저장한 조건으로 다시 짜 주세요', { picked: true, opener: true }); };
 window.askAgent = askAgent; // index.html의 대화 send()가 이 함수를 불러요
 $('chatReset').addEventListener('click', () => { if (!busy) startOver(); });
 startOver();

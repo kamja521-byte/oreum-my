@@ -3,6 +3,7 @@
 
 import { picture } from './picture.js'; // 오름 그림(없으면 프로젝트 색 기본 그림)
 import { resultKit, emptyHtml, shareText, checkHtml } from './result-kit.js';
+import { favBtn } from './fav.js';
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lvlClass = { '쉬움': 'easy', '보통': 'mid', '어려움': 'hard' };
 
@@ -117,7 +118,7 @@ function init(oreums, weather) {
         <div class="meta">${esc(o.region)} · 오르는 데 ${o.climbMinutes}분 · ${o.rainyDayOk ? '☂️ 비 와도 OK' : '☀️ 맑은 날 추천'}</div>
         <p class="intro">${esc(o.intro)}</p>
         <ul class="why">${s.why.slice(0, 3).map(w => `<li>${esc(w)}</li>`).join('')}</ul>
-        <button class="more" data-ore="${esc(o.id)}">전체 목록에서 보기 ›</button>
+        <button class="more" data-ore="${esc(o.id)}">전체 목록에서 보기 ›</button> ${favBtn('oreum', o.id, o.name)}
       </div>
     </li>`;
   }
@@ -197,6 +198,7 @@ function init(oreums, weather) {
         <div class="body">
           ${picture(o, true)}
           <p>${esc(o.intro)}</p>
+          ${favBtn('oreum', o.id, o.name)}
           <p class="rain">${o.rainyDayOk ? '☂️ 비 오는 날도 가능' : '☀️ 맑은 날 추천'} · ${esc(o.rainyNote)}</p>
           ${checkHtml(o.check)}
         </div>

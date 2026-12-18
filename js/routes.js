@@ -2,6 +2,7 @@
 // 동네·거리·시간대·언어·바람을 고르면 바람을 등지는 방향으로 출발·도착 스테이션을 정해 코스 3개를 보여 줘요.
 
 import { resultKit, emptyHtml, shareText, checkHtml } from './result-kit.js';
+import { favBtn } from './fav.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -290,6 +291,7 @@ function init({ areas, stations }, courses, weather, rules) {
       <div class="rt-main">
         <p class="label">${esc(windName(ask.windFrom, 'ko'))} ${ask.windMs}m/s · ${ask.windMs < 2 ? '바람 약함' : '바람을 등지고 ' + dirName(r.run, 'ko') + '쪽으로'} · ${ask.night ? '해 진 뒤' : '낮'}${W.rain ? ' · ☂️ 비' : ''}</p>
         <h3 class="rt-title">${esc(r.from.name.ko)} → ${esc(r.to.name.ko)}</h3>
+        ${favBtn('course', r.c.id, '이 코스')}
         <div class="rt-stats">
           <div><b>${r.c.km}km</b><small>거리</small></div>
           <div><b>${r.minutes}분</b><small>예상 시간</small></div>
@@ -299,8 +301,8 @@ function init({ areas, stations }, courses, weather, rules) {
         <ul class="rt-why">${reasons(r, ask).map(x => `<li class="${x.ok ? 'ok' : 'warn'}">${esc(x.t)}</li>`).join('')}</ul>
         <div class="rt-guide" lang="${L === 'zh' ? 'zh-Hant' : L}"><b>${langLabel}</b><p>${esc(guide(r, ask))}</p></div>
         <div class="rt-stations">
-          <div><span class="chip green">출발 · 짐 맡기기</span><strong>${r.from.icon} ${esc(r.from.name.ko)}</strong><small>${esc(r.from.type)} · ${esc(r.from.hours)} · 사물함 ${r.from.lockers}</small></div>
-          <div><span class="chip">도착 · 샤워</span><strong>${r.to.icon} ${esc(r.to.name.ko)}</strong><small>${esc(r.to.type)} · ${esc(r.to.hours)} · 샤워 ${r.to.showers}</small></div>
+          <div><span class="chip green">출발 · 짐 맡기기</span><strong>${r.from.icon} ${esc(r.from.name.ko)}</strong><small>${esc(r.from.type)} · ${esc(r.from.hours)} · 사물함 ${r.from.lockers}</small>${favBtn('station', r.from.id, r.from.name.ko)}</div>
+          <div><span class="chip">도착 · 샤워</span><strong>${r.to.icon} ${esc(r.to.name.ko)}</strong><small>${esc(r.to.type)} · ${esc(r.to.hours)} · 샤워 ${r.to.showers}</small>${favBtn('station', r.to.id, r.to.name.ko)}</div>
         </div>
         ${checkHtml(r.c.check, r.to.check)}
         <button class="btn" data-go="ticketBuy">이 코스로 런 패스 예약</button>

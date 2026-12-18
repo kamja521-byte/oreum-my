@@ -4,6 +4,7 @@
 
 import { withKo, DEFAULT_RULES } from './routes.js';
 import { resultKit, emptyHtml, shareText, checkHtml } from './result-kit.js';
+import { favBtn } from './fav.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -237,7 +238,7 @@ function init({ areas, stations }, places, weather, rules) {
           <div><b>${won(perPerson)}</b><small>1인 어림</small></div>
         </div>
         ${plan.stops.map((s, i) => `<p class="dn-stop"><b>${i + 1}. ${esc(s.p.name.ko)}</b>${L !== 'ko' ? ` <span lang="${L === 'zh' ? 'zh-Hant' : 'en'}">${esc(s.p.name[L])}</span>` : ''}</p>
-          <ul class="rt-why">${reasons(s, ask, i).map(x => `<li class="${x.ok ? 'ok' : 'warn'}">${esc(x.t)}</li>`).join('')}</ul>${checkHtml(s.p.check)}`).join('')}
+          <ul class="rt-why">${reasons(s, ask, i).map(x => `<li class="${x.ok ? 'ok' : 'warn'}">${esc(x.t)}</li>`).join('')}</ul>${checkHtml(s.p.check)}${favBtn('place', s.p.id, s.p.name.ko)}`).join('')}
         ${plan.stops[0].p.kind !== ask.want && !plan.stops.some(s => s.p.kind === ask.want) ? `<p class="backup">조건에 맞는 ${esc(ask.want)} 가게가 근처에 없어서 비슷한 곳으로 골랐어요.</p>` : ''}
         ${ask.rain ? `<p class="backup">☂️ 비 예보라 지붕 없는 야외 자리(${places.filter(p => p.outdoor && p.area === station.area).map(p => esc(p.name.ko)).join(', ') || '없음'})는 빼고, 걸어서 ${RAIN_WALK}분 안의 실내만 골랐어요.</p>` : ''}
         ${plan.stops.length === 1 ? '<p class="backup">쓸 시간 안에 한 곳 더 들르기는 어려워서 한 곳만 넣었어요. 쓸 시간을 늘리면 카페나 시장을 더해 드려요.</p>' : ''}

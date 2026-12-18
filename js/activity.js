@@ -6,6 +6,7 @@
 import { heading, windFromDeg, weatherState, DEFAULT_RULES } from './routes.js';
 import { picture as drawPicture } from './picture.js';
 import { resultKit, emptyHtml, shareText, checkHtml } from './result-kit.js';
+import { favBtn } from './fav.js';
 // 활동 그림: 있으면 AI 표시를 붙이고, 없거나 못 불러오면 프로젝트 색 기본 그림(rules.defaultImage)을 보여 줘요
 const picture = (a, R, big) => drawPicture(a, big, { defaultImage: R.defaultImage, label: R.aiImageLabel });
 
@@ -224,6 +225,7 @@ export function pickHtml(p, D, q, label) {
       ${picture(p, D.A.rules, true)}
       <p class="label">${esc(label)} · ${KIND[p.kind]}</p>
       <h3 class="rt-title">${p.icon} ${esc(p.name)}</h3>
+      ${p.kind === 'run' ? favBtn('course', p.course.id, p.name) : p.kind === 'oreum' ? favBtn('oreum', p.oreumId, p.name) : favBtn('activity', p.id, p.name)}
       <p class="ac-intro">${esc(p.intro)}</p>
       <div class="rt-stats">
         <div><b>${dur(p.total)}</b><small>샤워까지</small></div>

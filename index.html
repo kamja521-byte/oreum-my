@@ -36,9 +36,9 @@
   .site-header { position: sticky; top: 0; z-index: 10; background: rgba(246, 244, 239, .94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
   body.dark .site-header { background: rgba(23, 37, 43, .94); border-color: var(--navy-3); }
   .hdr { display: flex; align-items: center; gap: 16px; height: 64px; position: relative; }
-  .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; text-decoration: none; margin-right: auto; letter-spacing: -.01em; }
+  .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; text-decoration: none; margin-right: auto; letter-spacing: -.01em; white-space: nowrap; }
   .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
-  .site-nav { display: flex; gap: 4px; }
+  .site-nav { display: flex; gap: 4px; white-space: nowrap; }
   .site-nav a { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 15px; color: var(--muted); }
   .site-nav a .n { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: #eeebe4; color: var(--muted); }
   .site-nav a:hover { background: #efebe3; color: var(--ink); }
@@ -176,7 +176,7 @@
     .cols { grid-template-columns: 1fr; gap: 0; }
     .hero-title { font-size: 28px; }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 840px) {
     .wrap { padding: 0 16px; }
     .hdr { gap: 10px; height: 58px; }
     .menu-btn { display: grid; place-items: center; }
@@ -535,6 +535,39 @@
   .dn-stop span { color: var(--muted); font-size: 13px; margin-left: 4px; }
   .dn-stop + .rt-why { margin-top: 4px; }
   @media (max-width: 560px) { .rt-stats { grid-template-columns: repeat(2, 1fr); } .rt-stations { grid-template-columns: 1fr; } }
+  /* 로그인과 내 기록 */
+  .lang-btn { white-space: nowrap; }
+  a.lang-btn { text-decoration: none; }
+  @media (max-width: 400px) { .hdr .brand { font-size: 16px; } .hdr .lang-btn { padding: 7px 9px; font-size: 12px; } }
+  .fav { display: inline-block; margin: 6px 0; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--orange-deep); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .fav[aria-pressed="true"] { background: #f8e6dd; border-color: var(--orange); }
+  .fav:focus-visible, .my-del:focus-visible { outline: 2px solid var(--orange-deep); outline-offset: 2px; }
+  .home-choice[hidden] { display: none; }
+  .home-choice .my-act { margin-top: 10px; }
+  .home-choice .btn { width: auto; flex: 1; margin: 0; padding: 11px 12px; font-size: 14px; text-decoration: none; }
+  .my-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .my-choice .card { display: flex; flex-direction: column; margin: 0; }
+  .my-choice .btn { margin-top: auto; }
+  .my-choice .sub { margin: 4px 0 12px; }
+  .my-agree { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; margin-bottom: 12px; }
+  .my-agree input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .my-info { margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+  .my-info summary { cursor: pointer; font-weight: 700; }
+  .my-info ul { padding-left: 18px; }
+  .my-item summary { cursor: pointer; display: grid; gap: 4px; justify-items: start; list-style: none; }
+  .my-item summary small, .my-row small, .my-lines small { display: block; color: var(--muted); font-size: 12.5px; }
+  .my-lines { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 8px; font-size: 14px; }
+  .my-lines time { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .my-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .my-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .my-row:last-child { border-bottom: 0; }
+  .my-row .grow { flex: 1 1 180px; min-width: 0; }
+  .my-del { padding: 7px 10px; color: var(--muted); font-size: 13px; text-decoration: underline; }
+  .my-stats { margin-bottom: 12px; color: #fff; grid-template-columns: 1fr 1fr; }
+  .my-empty { color: var(--muted); font-size: 14px; margin: 0; }
+  .my-end { margin-top: 26px; }
+  @media (max-width: 560px) { .my-choice { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -551,6 +584,7 @@
       <a href="#oreums" data-tabkey="oreum">오름</a>
     </nav>
     <button class="lang-btn" id="langBtn" aria-label="언어 바꾸기">🌐 한국어</button>
+    <a class="lang-btn" id="acctBtn" href="#my">로그인</a>
     <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="siteNav">☰</button>
   </div>
 </header>
@@ -585,6 +619,11 @@
         <div class="grow"><strong>오늘 어디서 달릴까요?</strong><span>"Tapdong, run 4km tonight, then dinner"처럼 어느 언어로든 한 줄로</span></div>
         <span class="send">↑</span>
       </button>
+      <div class="card home-choice" id="homeChoice" style="margin-top:14px" hidden>
+        <b>어떻게 쓸까요?</b>
+        <p class="sub">로그인 없이도 모든 기능을 써요. 로그인하면 계획, 달리기 기록, 찜을 저장하고 다시 볼 수 있어요.</p>
+        <div class="my-act"><button class="btn ghost" data-guest>로그인 없이 쓰기</button><a class="btn" href="#my">로그인하고 쓰기</a></div>
+      </div>
       <div class="section-title">달리는 순서대로</div>
       <div class="quick">
         <button data-go="course"><span class="chip">메뉴 1</span><b>코스</b><small>체력에 맞춘 편도 코스</small></button>
@@ -667,6 +706,13 @@
         <input id="chatInput" placeholder="예: 탑동에서 오늘 밤 가볍게 달리고 시장에서 저녁" aria-label="메시지 입력" maxlength="500">
         <button id="chatSend" aria-label="보내기">↑</button>
       </div>
+    </section>
+
+    <!-- 로그인과 내 기록 (js/account.js) -->
+    <section class="screen" data-screen="my" data-title="내 기록" data-tab="my">
+      <p class="label">로그인은 골라서 해요</p>
+      <h2 class="title" id="myTitle">어떻게 쓸까요?</h2>
+      <div id="myBody"></div>
     </section>
 
     <!-- 1. 일정 보기 -->
@@ -913,6 +959,7 @@
         <div class="cd-caption" id="cdCaption" aria-live="polite"></div>
         <div class="cd-actions" id="cdActions">
           <button class="btn" id="cdShare">SNS에 공유하기</button>
+          <button class="btn ghost" id="cdKeep" data-save-run>💾 내 달리기 기록에 저장</button>
           <button class="btn ghost" id="cdSave">이미지 저장</button>
           <button class="btn ghost" id="cdCopy">문구 복사</button>
           <button class="btn ghost" id="cdNext">다른 문구</button>
@@ -1078,7 +1125,7 @@
     });
     // 대화 버튼: 지금 화면에 맞는 과제로 대화를 열어요. 홈에는 큰 입력 칸이 있어서 숨겨요
     const fab = document.getElementById('chatFab'), at = next.dataset.screen;
-    fab.hidden = ['home', 'chat', 'ticketBuy'].includes(at);
+    fab.hidden = ['home', 'chat', 'ticketBuy', 'my'].includes(at);
     fab.dataset.chatTask = { trip: 'checkout', pass: 'checkout', activity: 'activity', oreums: 'activity' }[at] || 'run';
     closeSheet(); closeMenu();
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1206,5 +1253,6 @@
 <script type="module" src="js/card.js"></script>
 <script type="module" src="js/activity.js"></script>
 <script type="module" src="js/agent.js"></script>
+<script type="module" src="js/account.js"></script>
 </body>
 </html>

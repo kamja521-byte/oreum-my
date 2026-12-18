@@ -223,11 +223,25 @@ function init({ areas, stations }, courses, weather, C) {
     const b = e.target.closest('[data-card]'); if (!b) return;
     const [id, from] = b.dataset.card.split('|');
     if (!courses.some(x => x.id === id)) return;
-    setCourse(id, from);
+    setCourse(id, from); ask.date = today;
     if (b.dataset.lang) ask.lang = b.dataset.lang;
     drawForm(); draw();
     location.hash = 'card';
   });
+
+  // 내 기록(js/account.js)이 써요: 지금 카드를 기록 한 줄로, 저장한 기록을 다시 카드로
+  window.currentRun = () => {
+    const d = new Date(), two = n => String(n).padStart(2, '0');
+    return { course_id: ask.course, from_id: ask.from, km: courses.find(x => x.id === ask.course).km, minutes: ask.min, night: ask.night,
+      party: ask.party, lang: ask.lang, shape: ask.shape, ran_on: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` };
+  };
+  window.openCard = r => {
+    if (!courses.some(x => x.id === r.course_id)) return;
+    setCourse(r.course_id, r.from_id);
+    Object.assign(ask, { min: r.minutes, night: r.night, party: r.party, lang: r.lang, shape: r.shape, date: r.ran_on.replaceAll('-', '.') });
+    drawForm(); draw();
+    location.hash = 'card';
+  };
 
   drawForm(); draw();
 }
