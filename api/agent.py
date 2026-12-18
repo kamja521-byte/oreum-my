@@ -26,7 +26,7 @@ from agent_core import PROMPT, answer, clean_history, data_text, load_data, pars
 
 # 앞의 모델부터 써요. 무료 모델은 사람이 몰리면 거절(503)되거나 횟수(429)가 끝나서, 그때는 다음 모델로 넘어가요
 MODELS = [m.strip() for m in os.environ.get(
-    'AGENT_MODEL', 'gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.8-flash').split(',') if m.strip()]
+    'AGENT_MODEL', 'gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.8-flash').split(',') if m.strip()]
 BUDGET = 34  # 한 질문에 쓰는 시간(초). 넘으면 화면이 브라우저 방식으로 바로 답해요
 resting = {}  # 방금 거절한 모델은 1분 동안 뒤로 미뤄요
 ALLOWED = [o.strip() for o in os.environ.get(
