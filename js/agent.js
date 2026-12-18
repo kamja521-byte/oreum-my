@@ -15,7 +15,7 @@
 import { makePlan, planHtml as tripPlanHtml, noPlanHtml } from './trip.js';
 import { windFromDeg, DEFAULT_RULES } from './routes.js';
 import { checkHtml } from './result-kit.js';
-import { localAnswer, planFromSlots } from './agent-local.js';
+import { localAnswer, tidyAi } from './agent-local.js';
 import { checkoutAlts, activityAlts, dinnerAlts, noFood } from './agent-alt.js';
 import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
 
@@ -409,8 +409,8 @@ async function askAgent(text, opt = {}) {
         a = local();
       } else if (err) { bubble('ai', `<p class="ag-reply">${esc(err)}</p>`); return; }
     }
-    // 코스와 저녁은 AI가 고른 것 대신, AI가 모은 조건으로 편도 코스·저녁 일정 화면과 같은 계산을 해요
-    if (DATA && a.engine !== 'local' && a.task === 'run' && a.type === 'plan') a = planFromSlots(a, { ...DATA, areas: AREAS, places: PLACES }, text);
+    // AI는 조건만 모으고, 코스와 저녁은 편도 코스·저녁 일정 화면과 같은 계산으로 골라요
+    if (DATA && a.engine !== 'local') a = tidyAi(a, { ...DATA, areas: AREAS, places: PLACES }, text, state.slots);
     // 데이터에 없는 음식을 말했는데 AI가 그 말을 빠뜨렸으면, 없다고 꼭 알려요
     const none = a.engine !== 'local' && a.task === 'run' && noFood(text);
     if (none && !(a.reply + (a.notes || []).join(' ')).match(new RegExp(`${none}|data|資料`, 'i')))

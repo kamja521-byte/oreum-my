@@ -372,7 +372,29 @@ function weatherOf(D, slots) {
 
 // 오늘 달릴 코스와 저녁: 편도 코스 화면(findRoutes)과 저녁 일정 화면(planEvening)과 같은 계산이에요
 // AI가 모은 조건(a.slots)으로 코스와 저녁을 다시 골라요. AI는 조건만 알아듣고, 고르기는 늘 이 계산이 해요.
-export function planFromSlots(a, D, text) {
+// prev는 이번 말을 하기 전의 조건이에요.
+export function tidyAi(a, D, text, prev = {}) {
+  const L = SAY[a.lang] ? a.lang : 'ko', S = SAY[L];
+  // "더 짧게/길게"를 AI가 거리에 반영하지 못했으면 한 단계 옮겨요
+  const step = /더\s?(짧|가볍)|shorter|更短|短一點/i.test(text) ? -1 : /더\s?(길|멀리)|longer|更長|長一點/i.test(text) ? 1 : 0;
+  const kms = [2.5, 4, 8], i = kms.indexOf(prev.km);
+  if (step && i >= 0 && a.slots?.km === prev.km) a.slots = { ...a.slots, km: kms[Math.min(2, Math.max(0, i + step))] };
+  if (a.type === 'plan') {
+    if (a.task === 'run') return planFromSlots(a, D, text);
+    if (S.plan[a.task]) a.reply = S.plan[a.task]; // 무엇을 골랐는지는 계산 결과 카드가 말해요
+    return a;
+  }
+  // 스테이션이 없는 곳이면 가까운 편인 동네를 정해진 표로 권해요
+  const far = a.ask?.includes('area') && !AREA.some(([, re]) => re.test(text)) && uncovered(text);
+  if (far) {
+    const area = D.areas.find(x => x.id === far.area);
+    a.reply = S.far(far.name, area.name[L] || area.name.ko);
+    a.slots = { ...a.slots, nearArea: far.area };
+  }
+  return a;
+}
+
+function planFromSlots(a, D, text) {
   const L = SAY[a.lang] ? a.lang : 'ko';
   const now = new Date(Date.now() + 9 * 3600e3); // 제주 시각
   const none = noFood(text), far = !AREA.some(([, re]) => re.test(text)) && uncovered(text);
