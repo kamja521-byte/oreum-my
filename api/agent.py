@@ -26,8 +26,8 @@ from agent_core import PROMPT, answer, clean_history, data_text, load_data, pars
 
 # 앞의 모델부터 써요. 무료 모델은 사람이 몰리면 거절(503)되거나 횟수(429)가 끝나서, 그때는 다음 모델로 넘어가요
 MODELS = [m.strip() for m in os.environ.get(
-    'AGENT_MODEL', 'gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite').split(',') if m.strip()]
-BUDGET = 50  # 한 질문에 쓰는 시간(초). 함수 제한 60초 안에 끝나야 해요
+    'AGENT_MODEL', 'gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.8-flash').split(',') if m.strip()]
+BUDGET = 34  # 한 질문에 쓰는 시간(초). 넘으면 화면이 브라우저 방식으로 바로 답해요
 resting = {}  # 방금 거절한 모델은 1분 동안 뒤로 미뤄요
 ALLOWED = [o.strip() for o in os.environ.get(
     'ALLOWED_ORIGINS', 'https://kamja521-byte.github.io,https://oreum-my.vercel.app,http://localhost:8765').split(',') if o.strip()]
@@ -74,7 +74,7 @@ def make_asker(used):
             if left < 10:  # Google은 10초보다 짧은 제한 시간을 받지 않아요
                 break
             try:
-                raw = ask_once(model, turn, min(20, left))
+                raw = ask_once(model, turn, min(12, left))
                 used.append(model)
                 return raw, None
             except errors.APIError as e:

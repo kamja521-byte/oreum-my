@@ -16,7 +16,7 @@ import { makePlan, planHtml as tripPlanHtml, noPlanHtml } from './trip.js';
 import { windFromDeg, DEFAULT_RULES } from './routes.js';
 import { checkHtml } from './result-kit.js';
 import { localAnswer } from './agent-local.js';
-import { checkoutAlts, activityAlts, dinnerAlts } from './agent-alt.js';
+import { checkoutAlts, activityAlts, dinnerAlts, noFood } from './agent-alt.js';
 import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
 
 const AGENT_PORT = '8787';
@@ -409,6 +409,11 @@ async function askAgent(text, opt = {}) {
         a = local();
       } else if (err) { bubble('ai', `<p class="ag-reply">${esc(err)}</p>`); return; }
     }
+    // 데이터에 없는 음식을 말했는데 AI가 그 말을 빠뜨렸으면, 없다고 꼭 알려요
+    const none = a.engine !== 'local' && a.task === 'run' && noFood(text);
+    if (none && !(a.reply + (a.notes || []).join(' ')).match(new RegExp(`${none}|data|資料`, 'i')))
+      a.reply += { en: ` (My data has no places for "${none}", so I can only pick from the other kinds.)`, zh: `（我的資料裡沒有「${none}」的店，只能從其他種類裡選。）` }[a.lang]
+        || ` 참고로 ${none} 가게나 메뉴는 제 데이터에 없어서, 다른 종류 중에서만 골라 드릴 수 있어요.`;
     state.history.push({ role: 'user', text });
     state.history.push({ role: 'ai', text: a.reply });
     state.slots = a.slots || state.slots;
