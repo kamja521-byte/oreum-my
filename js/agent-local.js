@@ -9,6 +9,7 @@
 
 import { findRoutes, reasons as routeReasons, guide as routeGuide, windFromDeg, weatherState } from './routes.js';
 import { planEvening, reasons as dinnerReasons, guide as dinnerGuide } from './dinner.js';
+import { uncovered, noFood, ro } from './agent-alt.js';
 
 const MAX_ASKS = 2;
 const TASKS = {
@@ -30,10 +31,16 @@ export function detectLang(t, prev = 'ko') {
 // ── 과제 ──────────────────────────────────────────────
 const CUE = {
   checkout: /체크\s?아웃|마지막\s?날|떠나는\s?날|비행기|항공편|공항|캐리어|check.?out|flight|flying|airport|last day|退房|班機|飛機|機場|最後一天/i,
-  activity: /아이|애기|아기|애들|아들|딸|가족|유모차|여자\s?친구|남자\s?친구|애인|아내|남편|커플|체력|걷|산책|오름|올레|하이킹|등산|바다|해변|물놀이|수영|실내|미술관|박물관|대신|말고|뭐\s?하|뭘\s?하|kid|child|son|daughter|family|baby|stroller|girlfriend|boyfriend|partner|wife|husband|couple|walk|hike|oreum|beach|swim|indoor|museum|instead|what (can|should) we do|孩子|小孩|家人|寶寶|女朋友|男朋友|情侶|散步|登山|海邊|玩水|室內|做什麼/i,
-  run: /달리|뛰|러닝|조깅|코스|\bruns?\b|running|jog|course|跑/i
+  activity: /아이|애기|아기|애들|아들|딸|가족|유모차|여자\s?친구|남자\s?친구|애인|아내|남편|커플|체력|걷|산책|오름|올레|하이킹|등산|바다|해변|물놀이|수영|실내|미술관|박물관|활동|동행|대신|말고|뭐\s?하|뭘\s?하|kid|child|son|daughter|family|baby|stroller|girlfriend|boyfriend|partner|wife|husband|couple|walk|hike|oreum|beach|swim|indoor|museum|instead|what (can|should) we do|孩子|小孩|家人|寶寶|女朋友|男朋友|情侶|散步|登山|海邊|玩水|室內|做什麼/i,
+  run: /달리|달릴|달려|뛰|러닝(?!화)|조깅|코스|\bruns?\b|running|jog|course|跑/i
 };
-function detectTask(t, prevTask) {
+// 이 사이트 데이터로 답할 수 없는 이야기
+const OFF = /렌터카|렌트카|항공권|비행기\s?표|(숙소|호텔|펜션|게스트하우스)\s?(추천|예약|찾)|환율|면세|병원|약국|주차|쇼핑|car rental|rent a car|book (a )?(hotel|flight)|hotel recommend|exchange rate|hospital|租車|訂房|機票|匯率/i;
+function detectTask(t, prevTask, picked) {
+  if (picked && prevTask) return prevTask; // 버튼으로 고른 말은 하던 과제 그대로예요
+  // 하던 계획을 고치는 말("더 짧게 달릴래요", "시장 대신 해산물")이면 과제를 바꾸지 않아요
+  if (prevTask && prevTask !== 'run' && has(CUE.run, t) && !has(CUE.checkout, t) && !has(CUE.activity, t) && !/오늘|지금|코스|today|tonight|course|今天/i.test(t)) return prevTask;
+  if (prevTask === 'run' && /대신|말고|instead/i.test(t) && KIND.some(([, re]) => re.test(t)) && !has(CUE.checkout, t)) return 'run';
   if (has(CUE.checkout, t)) return 'checkout';
   if (has(CUE.activity, t)) return 'activity';
   if (has(CUE.run, t)) return 'run';
@@ -44,7 +51,7 @@ function detectTask(t, prevTask) {
 const AREA = [
   ['jeju-city', /탑동|용두암|동문|제주\s?시|공항\s?근처|이호|사라봉|용연|tapdong|jeju city|yongduam|dongmun|iho|sarabong|塔洞|濟州市|龍頭岩|東門/i],
   ['aewol', /애월|한림|협재|곽지|한담|금능|aewol|hallim|hyeopjae|gwakji|handam|涯月|翰林|挾才|郭支/i],
-  ['seogwipo', /서귀포|중문|올레\s?시장|쇠소깍|보목|seogwipo|jungmun|soesokkak|bomok|西歸浦|正房/i]
+  ['seogwipo', /서귀포|올레\s?시장|쇠소깍|보목|seogwipo|soesokkak|bomok|西歸浦|正房/i]
 ];
 const KIND = [
   ['시장', /시장|야시장|market|市場|夜市/i],
@@ -188,8 +195,12 @@ function parseKid(t) {
 function understand(t, task, slots, lastAsk, nowH) {
   const g = {};
   for (const [id, re] of AREA) if (re.test(t)) { g.area = id; break; }
+  const far = !g.area && uncovered(t); // 스테이션이 없는 곳이면 동네를 짐작해 넣지 않고 따로 알려요
+  if (far) { g.far = far.name; g.nearArea = far.area; }
   const km = parseKm(t); if (km) g.km = km;
   const sky = parseSky(t);
+  if (sky) g.sky = sky; // 태풍·강풍이면 달리기 코스를 권하지 않아요
+  if (/날씨\s?(가|는)?\s?(좋|맑)|바람\s?(이|은)?\s?(없|약)|nice weather|sunny|天氣很好/i.test(t)) { g.sky = 'today'; g.rain = false; }
   if (sky === 'rain' || sky === 'storm') g.rain = true;
   if (/비\s?(안|없)|no rain|不會下雨/i.test(t)) g.rain = false;
 
@@ -198,7 +209,10 @@ function understand(t, task, slots, lastAsk, nowH) {
     else if (/아침|오전|낮|점심|morning|afternoon|daytime|早上|白天|下午|中午/i.test(t)) g.time = 'day';
     if (/저녁\s?(은|은요)?\s?(괜찮|됐|안\s?먹|필요\s?없|생략)|no dinner|skip dinner|不用晚餐/i.test(t)) g.dinner = 'none';
     else {
-      const kinds = KIND.filter(([, re]) => re.test(t)).map(([k]) => k);
+      const kept = t.replace(/\S+\s?(대신|말고)/g, ' '); // "시장 대신 해산물"이면 해산물만
+      const kinds = KIND.filter(([, re]) => re.test(kept)).map(([k]) => k);
+      const none = noFood(t);
+      if (none) { g.dinner = 'want'; g.noFood = none; }
       if (kinds.length) { g.dinner = 'want'; g.kinds = kinds.slice(0, 2); }
       else if (/저녁\s?(먹|식사|도)|밥|맛집|식사|dinner|eat|food|晚餐|吃飯/i.test(t)) g.dinner = 'want';
     }
@@ -226,7 +240,6 @@ function understand(t, task, slots, lastAsk, nowH) {
     if (/걷|산책|오름|올레|하이킹|등산|실내|미술관|박물관|시장|walk|hike|oreum|trail|indoor|museum|market|散步|登山|健行|室內|市場/i.test(t)) wants.push('walk');
     if (/바다|해변|물놀이|수영|스노클|beach|sea\b|swim|snorkel|海邊|玩水|游泳/i.test(t)) wants.push('sea');
     if (wants.length) g.wants = wants;
-    if (sky) g.sky = sky;
     const start = parseStart(t, nowH); if (start) g.start = start;
     const hours = parseHours(t); if (hours) g.hours = hours;
   }
@@ -241,7 +254,10 @@ const SAY = {
     hard: '비행기 출발 시각과 국내선·국제선인지 알려 주세요. 이 두 가지는 짐작하지 않고 꼭 여쭤봐요.',
     ampm: ([am, pm]) => `비행기가 오전 ${am}인가요, 저녁 ${pm}인가요? 비행기 시각은 짐작하지 않아요.`,
     plan: { run: '바람을 등지는 코스로 골랐어요. 짐은 출발 스테이션에 두고 가볍게 다녀오세요.', checkout: '아래에 캐리어 맡기기부터 공항까지 시간표를 짰어요.', activity: '오늘 날씨와 함께 온 분에 맞는 활동을 아래에 골랐어요.' },
-    stop: '오늘은 바람이 너무 세서 해안 달리기는 권하지 않아요. 샤워·짐 보관만 쓰거나 다른 날로 미뤄 주세요.'
+    stop: '오늘은 바람이 너무 세서 해안 달리기는 권하지 않아요. 샤워·짐 보관만 쓰거나 다른 날로 미뤄 주세요.',
+    far: (n, a) => `${n}에는 아직 스테이션이 없어서 코스를 짜 드릴 수 없어요. 가까운 편인 ${ro(a)} 찾아볼까요? 다른 동네를 골라도 돼요.`,
+    off: '그건 제가 가진 데이터에 없어서 답해 드릴 수 없어요. 대신 아래 세 가지는 같이 짤 수 있어요.',
+    lost: '무슨 말인지 잘 알아듣지 못했어요. 짐작해서 답하지 않을게요. 동네, 거리, 시각, 날씨처럼 바꾸고 싶은 조건을 말해 주세요.'
   },
   en: {
     help: 'I can help with three things: a downwind run and dinner today, a check-out day plan before your flight, or activities for rainy days or trips with kids and friends. Which one?',
@@ -249,7 +265,10 @@ const SAY = {
     hard: 'What time is your flight, and is it domestic or international? I never guess these two.',
     ampm: ([am, pm]) => `Is your flight at ${am} or ${pm}? I never guess flight times.`,
     plan: { run: 'Here is a downwind course. Leave your bag at the start station and run light.', checkout: 'Here is your timetable, from dropping your bag to the airport.', activity: "Here are activities that fit today's weather and your group." },
-    stop: 'The wind is too strong for a coastal run today. Use the shower and bag storage only, or try another day.'
+    stop: 'The wind is too strong for a coastal run today. Use the shower and bag storage only, or try another day.',
+    far: (n, a) => `There is no station there yet (${n}), so I can't plan a course. Shall I look in ${a}, which is on the closer side? You can pick another area too.`,
+    off: "That isn't in my data, so I can't answer it. I can help with the three things below.",
+    lost: "I didn't catch that, and I don't want to guess. Tell me what to change, like the area, distance, time or weather."
   },
   zh: {
     help: '我可以幫你三件事：今天順風跑的路線和晚餐、離開當天搭機前的行李・洗澡・機場計畫、下雨天或帶孩子・和朋友一起的活動。要排哪一個？',
@@ -257,12 +276,15 @@ const SAY = {
     hard: '請告訴我班機起飛時間，以及是國內線還是國際線。這兩項我不會用猜的。',
     ampm: ([am, pm]) => `班機是上午${am}還是晚上${pm}？班機時間我不會用猜的。`,
     plan: { run: '幫你選了順風的路線。行李寄放在出發站，輕鬆跑吧。', checkout: '下面是從寄放行李到機場的時間表。', activity: '下面是適合今天天氣和同行的人的活動。' },
-    stop: '今天風太大，不建議在海邊跑步。可以只用洗澡和寄放行李，或改天再跑。'
+    stop: '今天風太大，不建議在海邊跑步。可以只用洗澡和寄放行李，或改天再跑。',
+    far: (n, a) => `那裡（${n}）還沒有站點，所以沒辦法排路線。要不要改找比較近的${a}？也可以選其他地區。`,
+    off: '這個不在我的資料裡，沒辦法回答。下面三件事我可以幫你排。',
+    lost: '我沒有聽懂，也不想亂猜。請告訴我要改什麼，例如地區、距離、時間或天氣。'
   }
 };
 
 // ── 한 번 주고받기 ─────────────────────────────────────
-// input = { message, history, slots, asked, lastAsk }, D = { stations, areas, courses, places, weather, rules }
+// input = { message, history, slots, asked, lastAsk, picked(버튼으로 고른 말인지) }, D = { stations, areas, courses, places, weather, rules }
 export function localAnswer(input, D) {
   const t0 = performance.now();
   const text = String(input.message || '');
@@ -273,13 +295,20 @@ export function localAnswer(input, D) {
   const nowMin = now.getUTCHours() * 60 + now.getUTCMinutes();
   const done = o => ({ ...o, lang: L, engine: 'local', seconds: Math.round(performance.now() - t0) / 1000 });
 
-  const task = detectTask(text, prev.task);
-  if (!task) return done({ type: 'ask', task: 'run', reply: S.help, ask: [], slots: prev, counted: false });
+  if (OFF.test(text) && !input.picked) return done({ type: 'ask', task: prev.task || 'run', reply: S.off, ask: [], slots: prev, counted: false, menu: true });
+
+  const task = detectTask(text, prev.task, input.picked) || (uncovered(text) ? 'run' : null);
+  if (!task) return done({ type: 'ask', task: 'run', reply: S.help, ask: [], slots: prev, counted: false, menu: true });
 
   const got = understand(text, task, prev, input.lastAsk || [], now.getUTCHours());
   const slots = { ...prev, ...got, task, lang: L };
   if (got.flight) delete slots.flightChoices;
+  if (got.far) delete slots.area; // 앞에서 고른 동네가 있어도, 새로 말한 곳을 못 하면 다시 여쭤봐요
+  else if (slots.area) { delete slots.far; delete slots.nearArea; }
+  if (got.noFood) { if (!got.kinds) delete slots.kinds; }
+  else if (got.kinds || got.dinner === 'none') delete slots.noFood;
   const spec = TASKS[task];
+  const areaName = id => { const a = D.areas.find(x => x.id === id); return a ? a.name[L] || a.name.ko : ''; };
   const anyway = /알아서|아무거나|그냥\s?짜|you choose|anything|whatever|surprise me|隨便|幫我決定/i.test(text);
 
   // 활동: 가족이면 아이 나이, 가족이 아니면 아이·유모차는 묻지 않아요
@@ -287,10 +316,14 @@ export function localAnswer(input, D) {
   const missing = required.filter(k => slots[k] === undefined);
   const hard = spec.hard.filter(k => slots[k] === undefined);
 
+  // 하던 과제에서 아무 조건도 알아듣지 못했으면, 짐작해서 같은 답을 다시 내지 않아요
+  if (prev.task && !input.picked && !anyway && !Object.keys(got).length && !has(CUE[task], text))
+    return done({ type: 'ask', task, reply: S.lost, ask: spec.ask.filter(k => slots[k] === undefined && required.includes(k)), slots, counted: false });
+
   // 비행기 시각·노선은 몇 번이든 물어요
   if (hard.length) {
     const ask = [...hard, ...(input.asked < MAX_ASKS ? spec.ask.filter(k => !hard.includes(k) && slots[k] === undefined) : [])];
-    const reply = slots.flightChoices && !slots.flight ? S.ampm(slots.flightChoices) : S.hard;
+    const reply = (got.far ? S.far(slots.far, areaName(slots.nearArea)) + ' ' : '') + (slots.flightChoices && !slots.flight ? S.ampm(slots.flightChoices) : S.hard);
     return done({ type: 'ask', task, reply, ask, slots, counted: true });
   }
   if (missing.length && input.asked < MAX_ASKS && !anyway) {
@@ -298,7 +331,7 @@ export function localAnswer(input, D) {
     if (task === 'run' && slots.dinner !== 'want' && slots.dinner !== undefined) ask = ask.filter(k => k !== 'party');
     if (task === 'run' && slots.dinner === undefined) ask = ask.filter(k => k !== 'party');
     if (task === 'activity' && slots.who && slots.who !== 'family') ask = ask.filter(k => k !== 'kid' && k !== 'stroller');
-    return done({ type: 'ask', task, reply: S.ask[task], ask, slots, counted: true });
+    return done({ type: 'ask', task, reply: got.far ? S.far(slots.far, areaName(slots.nearArea)) : S.ask[task], ask, slots, counted: true });
   }
 
   // 계획: 모르는 조건은 기본값으로 채우고 표시해요
@@ -308,12 +341,14 @@ export function localAnswer(input, D) {
     activity: { area: 'jeju-city', who: 'solo', wants: ['walk'], start: Math.min(Math.max(now.getUTCHours() + 1, 6), 20), hours: 2 }
   }[task];
   if (task === 'activity' && slots.who === 'family') defaults.kid = '4-7';
+  if (slots.nearArea) defaults.area = slots.nearArea;
   const assumed = Object.keys(defaults).filter(k => slots[k] === undefined);
   for (const [k, v] of Object.entries(defaults)) if (slots[k] === undefined) slots[k] = v;
+  const farNote = slots.far ? [`${slots.far}에는 스테이션이 없어서 가까운 편인 동네로 골랐어요`] : [];
   if (task === 'run' && !slots.time) slots.time = nowMin >= toMin(D.weather?.sunset || '18:00') ? 'night' : 'day';
 
   if (task === 'checkout') {
-    const notes = slots.flight <= slots.checkout ? [`비행기 시각(${slots.flight})이 체크아웃(${slots.checkout})보다 빨라요. 시각을 다시 확인해 주세요`] : [];
+    const notes = slots.flight <= slots.checkout ? [`비행기 시각(${slots.flight})이 체크아웃(${slots.checkout})보다 빨라요. 시각을 다시 확인해 주세요`, ...farNote] : farNote;
     return done({ type: 'plan', task, reply: S.plan.checkout, slots, assumed, notes, weather: weatherOf(D, slots) });
   }
   if (task === 'activity') {
@@ -321,23 +356,25 @@ export function localAnswer(input, D) {
     else { delete slots.kid; slots.stroller = false; }
     slots.sky = slots.sky || 'today';
     slots.split = slots.who === 'pair' && slots.wants.includes('run') && slots.wants.includes('walk');
-    return done({ type: 'plan', task, reply: S.plan.activity, slots, assumed, notes: [] });
+    return done({ type: 'plan', task, reply: S.plan.activity, slots, assumed, notes: farNote });
   }
-  return done(runPlan(slots, assumed, D, L, S, nowMin));
+  const plan = runPlan(slots, assumed, D, L, S, nowMin);
+  plan.notes.unshift(...farNote);
+  return done(plan);
 }
 
 const toMin = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
 
 function weatherOf(D, slots) {
   const W = D.weather || {};
-  return { windDir: W.windDir, windMs: W.windMs, rainChance: W.rainChance, rain: !!slots.rain || (W.rainChance ?? 0) >= D.rules.rainChance };
+  return { windDir: W.windDir, windMs: { strong: 10, storm: 16 }[slots.sky] ?? W.windMs, said: ['strong', 'storm'].includes(slots.sky), rainChance: W.rainChance, rain: !!slots.rain || (W.rainChance ?? 0) >= D.rules.rainChance };
 }
 
 // 오늘 달릴 코스와 저녁: 편도 코스 화면(findRoutes)과 저녁 일정 화면(planEvening)과 같은 계산이에요
 function runPlan(slots, assumed, D, L, S, nowMin) {
   const W = D.weather || {}, weather = weatherOf(D, slots);
   const ask = { area: slots.area, km: slots.km, night: slots.time === 'night', lang: L,
-    windFrom: windFromDeg(W.windDir), windMs: W.windMs ?? 5, rain: weather.rain, rules: D.rules };
+    windFrom: windFromDeg(W.windDir), windMs: weather.windMs ?? 5, rain: weather.rain, rules: D.rules };
   const out = { type: 'plan', task: 'run', reply: S.plan.run, slots, assumed, course: null, dinner: [], notes: [], guide: '', weather };
   if (weatherState(ask).stop) { out.reply = S.stop; return out; }
   const r = findRoutes(D.stations, D.courses, ask)[0];
@@ -360,8 +397,7 @@ function runPlan(slots, assumed, D, L, S, nowMin) {
       out.dinner = ev.stops.map((v, i) => ({ id: v.p.id, name: v.p.name, icon: v.p.icon, kind: v.p.kind, hours: v.p.hours,
         won: v.p.won, menu: v.p.menu, walkMin: v.walk, reasons: dinnerReasons(v, dAsk, i), check: v.p.check }));
       guides.push(dinnerGuide(r.to, ev, dAsk));
-      const wanted = (slots.kinds || []).filter(k => !ev.stops.some(v => v.p.kind === k));
-      if (wanted.length) out.notes.push(`원하신 ${wanted.join(', ')} 가게가 ${r.to.name.ko} 근처(걸어서 ${weather.rain ? 10 : 15}분 안)에 없어서, 가까운 다른 가게를 골랐어요`);
+      if (slots.noFood) out.notes.push(`${slots.noFood} 가게나 메뉴는 제 데이터에 없어요. 대신 가까운 ${[...new Set(ev.stops.map(v => v.p.kind))].join(', ')} 가게를 골랐어요`);
       if (start + 10 + r.minutes < 17 * 60 + 30) out.notes.push('저녁 가게는 17:30에 씻고 나서는 것을 기준으로 골랐어요');
     } else out.notes.push('도착 스테이션 근처에서 지금 조건에 맞는 저녁 가게를 찾지 못했어요. 저녁 일정 다시 짜기로 골라 보세요');
   }

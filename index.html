@@ -270,7 +270,34 @@
   .ag-trip .rt-main { margin-top: 10px; }
   .ag-trip .rt-stats { grid-template-columns: repeat(2, 1fr); }
   .ag-alts { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+  .chat-top { position: relative; overflow: hidden; margin-bottom: 14px; padding: 16px 18px; border-radius: 18px; background: var(--navy); color: #fff; }
+  .chat-top .label { margin: 0; color: var(--orange); }
+  .chat-top h2 { margin: 4px 0 6px; font-size: 21px; line-height: 1.35; }
+  .chat-sub { margin: 0; color: #c9d4d7; font-size: 13px; }
+  .bubble.ag-answer { scroll-margin-top: 84px; }
+  .bubble.ag-hello { max-width: 100%; }
+  .ag-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .ag-menu button { display: flex; flex-direction: column; gap: 3px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fbfaf7; color: var(--navy); text-align: left; }
+  .ag-menu button:hover { border-color: var(--orange-deep); }
+  .ag-menu span { font-size: 20px; }
+  .ag-menu b { font-size: 14px; line-height: 1.35; }
+  .ag-menu small { color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 560px) {
+    .ag-menu { grid-template-columns: 1fr; }
+    .ag-menu button { display: grid; grid-template-columns: 32px 1fr; column-gap: 8px; }
+    .ag-menu span { grid-row: 1 / 3; align-self: center; }
+  }
+  .ag-alt { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--orange); border-radius: 14px; background: #fdf3ec; font-size: 13.5px; }
+  .ag-alt ul { margin: 6px 0 0; padding: 0; list-style: none; }
+  .ag-alt li + li { margin-top: 10px; }
+  .ag-alt .ag-chip { display: block; margin-top: 6px; }
+  .ag-more { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .ag-more > b { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12.5px; }
+  .ag-trip .rk-empty-actions, .ag-trip .rk-empty-tip-head, .ag-trip .rk-empty-tips { display: none; } /* 대화에서는 아래 "가까운 대안"이 대신해요 */
+  .chat-fab { position: fixed; right: 18px; bottom: 18px; z-index: 20; padding: 12px 18px; border: 2px solid var(--orange); border-radius: 999px; background: var(--navy); color: #fff; font-size: 14.5px; font-weight: 700; box-shadow: 0 6px 18px rgba(23, 37, 43, .28); }
+  .chat-fab[hidden] { display: none; }
   .ag-reset { margin-left: 4px; padding: 0; border: 0; background: none; color: var(--orange-deep); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .chat-top .ag-reset { margin-left: 10px; color: var(--orange); }
   .composer input:disabled, .composer button:disabled { opacity: .5; }
   .composer {
     position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 16px;
@@ -509,6 +536,7 @@
 </head>
 <body>
 
+<button type="button" class="chat-fab" id="chatFab" data-go="chat" hidden>💬 대화로 짜기</button>
 <header class="site-header">
   <div class="wrap hdr">
     <a class="brand" href="#home"><span class="brand-dot"></span>런스테이션 제주</a>
@@ -619,17 +647,20 @@
     </section>
 
     <!-- 1. 일정 만들기: 조건 말하기 -->
-    <section class="screen" data-screen="chat" data-title="다음 일정" data-tab="plan">
-      <div class="chat" id="chat">
-        <p class="note" style="margin:0 0 10px">시안은 한국어 화면이에요. 실제로는 위팅 님이 고른 언어(English)로 답해요.</p>
-        <div class="bubble ai">안녕하세요, 위팅 님! 여행 조건을 한 줄로 말해 주세요. 어느 언어로 말해도 돼요. 바람에 맞춰 달릴 길과 그다음 갈 곳까지 같이 짜 둘게요.</div>
-        <div class="bubble me">4 nights in Tapdong with 2 friends. We want to run about 4km tonight, then have dinner at a market.</div>
-        <div class="bubble ai">좋아요! 오늘 저녁은 서풍이 불어요. 용두암에서 출발해 용연 구름다리와 탑동 해안 산책로를 지나 동문시장까지, 바람을 등지고 달리는 4km 코스를 넣었어요. 가로등이 이어지는 길이고, 도착 스테이션에서 씻고 바로 시장으로 가면 돼요.
-          <div class="mini"><button class="btn" data-go="plan" style="padding:11px;margin-top:4px">일정 보기</button></div>
-        </div>
+    <section class="screen" data-screen="chat" data-title="대화로 일정 짜기" data-tab="plan">
+      <div class="chat-top">
+        <svg class="wind-lines" viewBox="0 0 170 80" fill="none" aria-hidden="true">
+          <path d="M60 14c22-6 46 6 70 0" stroke="#d9a07f" stroke-width="3" stroke-linecap="round"/>
+          <path d="M80 36c22-6 46 6 70 0" stroke="#a7826d" stroke-width="3" stroke-linecap="round"/>
+          <path d="M56 58c22-6 46 6 70 0" stroke="#7d6a5f" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <p class="label">오늘의 바람 (예시) · <span id="chatWind">불러오는 중</span></p>
+        <h2>어디서 달릴지, 말로 정해요</h2>
+        <p class="chat-sub"><span id="chatMode">대화를 준비하는 중이에요</span><button type="button" class="ag-reset" id="chatReset">처음부터 다시</button></p>
       </div>
+      <div class="chat" id="chat" role="log" aria-live="polite" aria-label="대화"></div>
       <div class="composer">
-        <input id="chatInput" placeholder="예: It might rain tomorrow, change it" aria-label="메시지 입력">
+        <input id="chatInput" placeholder="예: 탑동에서 오늘 밤 가볍게 달리고 시장에서 저녁" aria-label="메시지 입력" maxlength="500">
         <button id="chatSend" aria-label="보내기">↑</button>
       </div>
     </section>
@@ -898,7 +929,7 @@
       <div class="card" style="text-align:center">
         <h2 class="title">나도 이 코스로 달려 볼래</h2>
         <p class="sub">같은 코스로 내 여행 일정을 바로 만들어 드려요.<br>바람 방향은 그날 예보에 맞춰 다시 골라요.</p>
-        <button class="btn" data-go="chat">이 코스로 다음 일정 만들기</button>
+        <button class="btn" data-go="chat" data-chat-task="run">이 코스로 다음 일정 만들기</button>
       </div>
       <p class="note">카드를 받은 친구가 다시 '일정 만들기'로 들어오며 한 바퀴가 이어져요</p>
     </section>
@@ -1041,6 +1072,10 @@
       a.classList.toggle('on', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    // 대화 버튼: 지금 화면에 맞는 과제로 대화를 열어요. 홈에는 큰 입력 칸이 있어서 숨겨요
+    const fab = document.getElementById('chatFab'), at = next.dataset.screen;
+    fab.hidden = ['home', 'chat', 'ticketBuy'].includes(at);
+    fab.dataset.chatTask = { trip: 'checkout', pass: 'checkout', activity: 'activity', oreums: 'activity' }[at] || 'run';
     closeSheet(); closeMenu();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -1101,20 +1136,17 @@
   const chat = document.getElementById('chat');
   const input = document.getElementById('chatInput');
   function send() {
-    const text = input.value.trim(); if (!text) return;
+    const text = input.value.trim(); if (!text || input.disabled) return;
     const me = document.createElement('div'); me.className = 'bubble me'; me.textContent = text;
     chat.appendChild(me); input.value = '';
-    if (window.askAgent) { me.scrollIntoView({ behavior: 'smooth', block: 'end' }); return window.askAgent(text); } // 테스트 서버로 열면 js/agent.js가 실제 AI에게 물어봐요
-    setTimeout(() => {
-      const ai = document.createElement('div'); ai.className = 'bubble ai';
-      ai.innerHTML = '알겠어요! 바람과 날씨를 다시 보고 일정을 고쳐 둘게요. <div class="mini"><button class="btn" data-go="plan" style="padding:11px;margin-top:4px">고친 일정 보기</button></div>';
-      chat.appendChild(ai);
-      ai.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }, 500);
     me.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (window.askAgent) return window.askAgent(text); // 답은 js/agent.js가 해요
+    const ai = document.createElement('div'); ai.className = 'bubble ai';
+    ai.textContent = '대화 기능을 불러오지 못했어요. 새로 고침한 뒤 다시 말해 주세요.';
+    chat.appendChild(ai);
   }
   document.getElementById('chatSend').addEventListener('click', send);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) send(); });
 
   // 공유 시트
   const sheet = document.getElementById('sheet');

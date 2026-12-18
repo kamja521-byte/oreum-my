@@ -193,6 +193,9 @@ def check_and_fill(ans, data, slots):
            'weather': {'windDir': W.get('windDir'), 'windMs': W.get('windMs'), 'rainChance': W.get('rainChance'), 'rain': rain}}
 
     c = ans.get('course')
+    if c and slots.get('sky') == 'storm':  # 여행자가 태풍·강풍이라고 하면 예시 날씨와 관계없이 코스를 빼요
+        notes.append('태풍·강풍이라고 하셔서 해안 코스를 빼고 보여 줘요')
+        c = None
     if c and W.get('windMs', 0) >= R['windStop']:
         notes.append(f"바람이 {W['windMs']}m/s로 강해서(기준 {R['windStop']}m/s) 해안 코스를 빼고 보여 줘요. 오늘은 샤워·짐 보관만 쓰거나 다른 날로 미뤄 주세요")
         c = None
