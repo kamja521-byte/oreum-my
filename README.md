@@ -104,9 +104,20 @@ python ai-server/server.py
 
 API 키는 필요 없고 `claude`에 로그인된 계정을 써요. 질문 하나에 약 0.1달러 정도 사용량이 들어요.
 
-### 대화 기능 (GitHub Pages에서, AI 없이)
+### 대화 기능 (공개 사이트에서 AI로, Vercel 함수)
 
-GitHub Pages나 8765 미리보기처럼 AI 서버가 없는 곳에서도 대화 화면(`#chat`)이 돌아가요. 공개 사이트에 API 키를 넣지 않으려고, 이때는 **AI 없이 브라우저가 말 속 단어로 조건을 알아들어요**(`js/agent-local.js`).
+GitHub Pages의 대화 화면(`#chat`)은 Vercel 함수(`api/agent.py`, https://oreum-my.vercel.app/api/agent)를 거쳐 Claude API로 답해요.
+
+- API 키는 Vercel 프로젝트 환경 변수 `ANTHROPIC_API_KEY`에만 있어요. 사이트 코드와 GitHub에는 넣지 않아요.
+- 조건 정리·되묻기·바람 방향과 시간 다시 계산은 로컬 AI 서버와 같은 코드(`ai-server/agent_core.py`)를 써요.
+- 모델은 `claude-opus-5-5`(생각 깊이 `low`)예요. 지시문과 data/ JSON은 캐시해서 질문마다 다시 내지 않아요.
+- 허용한 사이트(GitHub Pages, oreum-my.vercel.app, localhost:8765)에서 온 요청만 받고, 한 곳에서 10분에 20번까지만 받아요.
+- 전체 사용 금액 한도는 Claude Console의 지출 한도로 걸어 두세요.
+- Vercel 함수가 꺼져 있거나 바쁘면 그 말은 아래의 브라우저 방식으로 답해요.
+
+### 대화 기능 (AI 없이, 브라우저 방식)
+
+Vercel 함수에 닿지 못할 때는 **AI 없이 브라우저가 말 속 단어로 조건을 알아들어요**(`js/agent-local.js`).
 
 - 한국어·영어·중국어의 동네 이름, 거리, 시각, 비행기 노선(도시 이름), 동행, 하고 싶은 것 같은 단어로 과제와 조건을 알아들어요.
 - 세 과제(코스와 저녁, 체크아웃 날 계획, 날씨·동행에 맞춘 활동)와 되묻기 규칙은 AI 버전과 같아요. 되묻기는 최대 2번, 비행기 시각과 노선은 알려 줄 때까지 계속 물어요. "7시 반"처럼 오전·오후가 애매한 비행기 시각은 둘 중 하나를 고르게 해요.

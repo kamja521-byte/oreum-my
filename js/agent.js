@@ -1,8 +1,9 @@
 // 대화 화면(#chat)의 AI Agent: 오늘 달릴 편도 코스와 저녁 일정
-// 두 가지 방식으로 돌아가요.
-// - AI 테스트 서버(python ai-server/server.py, http://localhost:8787)로 열면: 실제 AI가 말을 알아듣고 되물어요.
-// - 그 밖(GitHub Pages, 8765 미리보기)에서는: AI 없이 브라우저가 말 속 단어로 알아들어요(js/agent-local.js).
-//   API 키를 공개 사이트에 넣지 않으려고 이렇게 나눴어요. 답의 모양은 같아서 아래 그리기 코드를 같이 써요.
+// 세 가지 방식으로 돌아가요. 답의 모양은 같아서 아래 그리기 코드를 같이 써요.
+// - AI 테스트 서버(python ai-server/server.py, http://localhost:8787)로 열면: 내 컴퓨터의 claude 명령이 답해요.
+// - 그 밖(GitHub Pages 등)에서는: Vercel 함수(api/agent.py)를 거쳐 Claude API가 답해요.
+//   API 키는 Vercel에만 있고 사이트 코드에는 없어요.
+// - Vercel 함수에 닿지 못하면: AI 없이 브라우저가 말 속 단어로 알아들어요(js/agent-local.js).
 //
 // 과제 세 가지: run(오늘 달릴 코스와 저녁), checkout(체크아웃 날 짐·샤워·공항 계획), activity(날씨·동행에 맞춰 일정 바꾸기)
 // checkout의 시간표·코스·비용은 AI가 아니라 체크아웃 화면과 같은 코드(js/trip.js makePlan)가 계산해요.
@@ -17,6 +18,7 @@ import { localAnswer } from './agent-local.js';
 import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
 
 const AGENT_PORT = '8787';
+const AGENT_API = 'https://oreum-my.vercel.app/api/agent'; // 공개 사이트용 AI (Vercel 함수)
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => n.toLocaleString('ko-KR') + '원';
@@ -26,7 +28,7 @@ const chat = $('chat');
 
 // 대화 상태: 지금까지 대화, 알아낸 조건, 되물은 횟수
 const state = { history: [], slots: {}, asked: 0, lang: 'ko', lastAsk: [] };
-let MODE = 'local'; // 'server'(AI 테스트 서버) 또는 'local'(브라우저)
+let MODE = 'local'; // 'server'(AI 테스트 서버), 'api'(Vercel 함수) 또는 'local'(브라우저)
 let PLACES = [];
 let AREAS = [];
 let DATA = null; // 체크아웃 계획에 쓰는 stations, courses, trip, weather, rules
@@ -237,7 +239,7 @@ function planHtml(a) {
   </div>
   <p class="ag-meta">${a.engine === 'local'
     ? 'AI 없이 브라우저가 말 속 단어로 조건을 알아들었어요 · 코스·저녁은 편도 코스·저녁 일정 화면과 같은 계산이에요'
-    : '테스트 서버의 AI가 data/ 안에서만 골랐어요 · 시간·걷는 시간·바람 방향은 서버가 다시 계산했어요'} · 스테이션과 가게는 시안용 예시예요 · ${a.seconds}초</p>`);
+    : (a.engine === 'api' ? 'AI(Claude)가' : '테스트 서버의 AI가') + ' data/ 안에서만 골랐어요 · 시간·걷는 시간·바람 방향은 서버가 다시 계산했어요'} · 스테이션과 가게는 시안용 예시예요 · ${a.seconds}초</p>`);
   return parts.join('');
 }
 
@@ -317,19 +319,28 @@ async function askAgent(text) {
   const tick = setInterval(() => { wait.querySelector('.ag-sec').textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
   try {
     let a;
+    const local = () => localAnswer({ message: text, history: state.history, slots: state.slots, asked: state.asked, lastAsk: state.lastAsk },
+      { ...DATA, areas: AREAS, places: PLACES });
     if (MODE === 'local') {
       await new Promise(r => setTimeout(r, 450)); // 답을 읽을 틈을 조금 둬요
-      a = localAnswer({ message: text, history: state.history, slots: state.slots, asked: state.asked, lastAsk: state.lastAsk },
-        { ...DATA, areas: AREAS, places: PLACES });
+      a = local();
       wait.remove();
     } else {
-      const res = await fetch('/api/agent', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: state.history, slots: state.slots, asked: state.asked })
-      });
-      a = await res.json();
+      let res = null, err = '';
+      try {
+        res = await fetch(MODE === 'api' ? AGENT_API : '/api/agent', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, history: state.history, slots: state.slots, asked: state.asked })
+        });
+        a = await res.json();
+        if (!res.ok) err = a.error || 'AI 답을 받지 못했어요.';
+      } catch { err = 'AI에 닿지 못했어요.'; }
       wait.remove();
-      if (!res.ok) { bubble('ai', `<p class="ag-reply">${esc(a.error || 'AI 답을 받지 못했어요.')}</p>`); return; }
+      if (err && MODE === 'api' && res?.status !== 400) {
+        // 공개 AI가 바쁘거나 닿지 않으면, 이번 말은 브라우저 방식으로 답해요
+        bubble('ai ag-fallback', `<p class="ag-meta">${esc(err)} 이번에는 AI 없이 브라우저 방식으로 답할게요.</p>`);
+        a = local();
+      } else if (err) { bubble('ai', `<p class="ag-reply">${esc(err)}</p>`); return; }
     }
     state.history.push({ role: 'user', text });
     state.history.push({ role: 'ai', text: a.reply });
@@ -370,6 +381,13 @@ async function connect() {
     const h = await get('/api/health').catch(() => null);
     if (h?.ok) MODE = 'server';
   }
+  if (MODE === 'local' && AGENT_API) {
+    // 공개 AI가 켜져 있는지 4초만 기다려 봐요. 꺼져 있으면 브라우저 방식으로 해요
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+    const h = await fetch(AGENT_API, { signal: ctl.signal }).then(r => r.json()).catch(() => null);
+    clearTimeout(t);
+    if (h?.ok) MODE = 'api';
+  }
   try {
     const [st, co, trip, weather, rules, places] = await Promise.all([get('data/stations.json'), get('data/courses.json'), get('data/trip.json'),
       get('data/weather.json').catch(() => null), get('data/weather_rules.json').catch(() => DEFAULT_RULES), get('data/places.json')]);
@@ -387,6 +405,8 @@ async function connect() {
   note.className = 'ag-on';
   note.innerHTML = (MODE === 'server'
     ? '🧪 AI 테스트 서버에 연결됐어요. 오늘 달릴 코스·저녁, 체크아웃 날 짐·샤워·공항 계획, 날씨·동행에 맞춘 활동까지 대화로 짜요. 빠진 조건은 AI가 되물어요.'
+    : MODE === 'api'
+    ? '🤖 AI(Claude)와 대화해요. 오늘 달릴 코스·저녁, 체크아웃 날 짐·샤워·공항 계획, 날씨·동행에 맞춘 활동까지 짜요. 빠진 조건은 AI가 되물어요. 코스·시간·걷는 시간은 서버가 데이터로 다시 계산해요.'
     : '💬 AI 없이 돌아가는 대화예요. 말 속 단어(한국어·영어·중국어)로 조건을 알아듣고, 모르는 건 버튼으로 여쭤봐요. 코스·저녁, 체크아웃 날 계획, 날씨·동행에 맞춘 활동을 짜요.')
     + ' <button type="button" class="ag-reset">처음부터 다시</button>';
   note.querySelector('.ag-reset').addEventListener('click', startOver);

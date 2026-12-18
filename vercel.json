@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/agent.py": {
+      "maxDuration": 60,
+      "includeFiles": "{ai-server/agent_core.py,prompts/system-prompt.md,data/*.json}"
+    }
+  }
+}
