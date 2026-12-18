@@ -379,6 +379,16 @@ export function tidyAi(a, D, text, prev = {}) {
   const step = /더\s?(짧|가볍)|shorter|更短|短一點/i.test(text) ? -1 : /더\s?(길|멀리)|longer|更長|長一點/i.test(text) ? 1 : 0;
   const kms = [2.5, 4, 8], i = kms.indexOf(prev.km);
   if (step && i >= 0 && a.slots?.km === prev.km) a.slots = { ...a.slots, km: kms[Math.min(2, Math.max(0, i + step))] };
+  // 이미 말한 조건인데 AI가 놓치고 다시 물으면, 여기서 채우고 묻지 않아요 (예: "둘이 저녁")
+  if (a.type === 'ask' && a.task === 'run' && a.ask?.length) {
+    const got = understand(text, 'run', prev, [], new Date(Date.now() + 9 * 3600e3).getUTCHours());
+    const found = a.ask.filter(k => got[k] !== undefined);
+    if (found.length) {
+      a.slots = { ...a.slots, ...Object.fromEntries(found.map(k => [k, got[k]])) };
+      a.ask = a.ask.filter(k => !found.includes(k));
+      if (!a.ask.length && ['area', 'km', 'time'].every(k => a.slots[k] !== undefined)) a = { ...a, type: 'plan', slots: { dinner: 'none', ...a.slots } };
+    }
+  }
   if (a.type === 'plan') {
     if (a.task === 'run') return planFromSlots(a, D, text);
     if (S.plan[a.task]) a.reply = S.plan[a.task]; // 무엇을 골랐는지는 계산 결과 카드가 말해요
