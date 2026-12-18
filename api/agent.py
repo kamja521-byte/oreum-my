@@ -24,7 +24,11 @@ from google import genai  # noqa: E402
 from google.genai import errors, types  # noqa: E402
 from agent_core import PROMPT, answer, clean_history, data_text, load_data, parse_json  # noqa: E402
 
-MODEL = os.environ.get('AGENT_MODEL', 'gemini-3.8-flash')
+# 앞의 모델부터 써요. 무료 모델은 사람이 몰리면 거절(503)되거나 횟수(429)가 끝나서, 그때는 다음 모델로 넘어가요
+MODELS = [m.strip() for m in os.environ.get(
+    'AGENT_MODEL', 'gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite').split(',') if m.strip()]
+BUDGET = 50  # 한 질문에 쓰는 시간(초). 함수 제한 60초 안에 끝나야 해요
+resting = {}  # 방금 거절한 모델은 1분 동안 뒤로 미뤄요
 ALLOWED = [o.strip() for o in os.environ.get(
     'ALLOWED_ORIGINS', 'https://kamja521-byte.github.io,https://oreum-my.vercel.app,http://localhost:8765').split(',') if o.strip()]
 LIMIT, WINDOW = int(os.environ.get('RATE_LIMIT', '20')), 600   # 한 곳에서 10분에 20번까지
@@ -32,31 +36,58 @@ SYSTEM = PROMPT.read_text(encoding='utf-8')
 DATA = load_data()
 DATA_TEXT = data_text(DATA)
 KEY = os.environ.get('GEMINI_API_KEY', '').strip()
-# 한 질문에 AI를 두 번 부를 수도 있어서, 함수 제한(60초) 안에 끝나게 한 번에 25초까지만 기다려요
 client = genai.Client(api_key=KEY, http_options=types.HttpOptions(
-    api_version='v1beta', timeout=25000, retry_options=types.HttpRetryOptions(attempts=1))) if KEY else None
+    api_version='v1beta', retry_options=types.HttpRetryOptions(attempts=1))) if KEY else None
 hits = defaultdict(deque)  # 함수가 켜져 있는 동안만 기억해요(가벼운 막이)
 
 
-def ask_gemini(data, turn):
+def ask_once(model, turn, wait):
     resp = client.models.generate_content(
-        model=MODEL,
+        model=model,
         contents=[DATA_TEXT, turn],
         config=types.GenerateContentConfig(
             system_instruction=SYSTEM,
             response_mime_type='application/json',
             max_output_tokens=8000,  # 생각하는 데 쓰는 양도 여기에 들어가요
             thinking_config=types.ThinkingConfig(thinking_level='low'),  # 조건 모으기와 고르기라 깊게 생각할 필요가 적어요
+            http_options=types.HttpOptions(timeout=int(wait * 1000)),
         ),
     )
     u = resp.usage_metadata
     if u:
-        print(f'[agent] in {u.prompt_token_count} cached {u.cached_content_token_count} '
+        print(f'[agent] {model} in {u.prompt_token_count} cached {u.cached_content_token_count} '
               f'think {u.thoughts_token_count} out {u.candidates_token_count}', flush=True)
     done = resp.candidates[0].finish_reason if resp.candidates else None
     if done != types.FinishReason.STOP or not resp.text:  # 안전 판단으로 막혔거나 답이 중간에 끊긴 경우
         raise RuntimeError(f'답이 끝까지 오지 않았어요: {done} {resp.prompt_feedback}')
-    return parse_json(resp.text), None
+    return parse_json(resp.text)
+
+
+def make_asker(used):
+    """질문 하나 동안 쓸 asker. 몰린 모델은 건너뛰고, 정해 둔 시간 안에서만 다시 시도해요."""
+    end = time.time() + BUDGET
+
+    def ask(data, turn):
+        last = None
+        for model in sorted(MODELS, key=lambda m: resting.get(m, 0) > time.time()):  # 쉬는 모델은 맨 뒤로
+            left = end - time.time()
+            if left < 10:  # Google은 10초보다 짧은 제한 시간을 받지 않아요
+                break
+            try:
+                raw = ask_once(model, turn, min(20, left))
+                used.append(model)
+                return raw, None
+            except errors.APIError as e:
+                print(f'[agent] {model} error:', e.code, e.status, e.message, file=sys.stderr, flush=True)
+                if e.code not in (404, 429, 500, 503, 504):  # 키가 틀린 것 같은 문제는 모델을 바꿔도 같아요
+                    raise
+                last = e
+            except httpx2.TimeoutException as e:
+                print(f'[agent] {model} timeout', file=sys.stderr, flush=True)
+                last = e
+            resting[model] = time.time() + 60
+        raise last or TimeoutError('시간 안에 답을 받지 못했어요')
+    return ask
 
 
 class handler(BaseHTTPRequestHandler):
@@ -87,7 +118,7 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ok = client is not None
-        return self.send_json(200 if ok else 503, {'ok': ok, 'model': MODEL})
+        return self.send_json(200 if ok else 503, {'ok': ok, 'model': MODELS[0]})
 
     def do_POST(self):
         if not self.origin():
@@ -113,14 +144,13 @@ class handler(BaseHTTPRequestHandler):
                 asked = min(max(0, int(body.get('asked', 0))), 5)
             except (TypeError, ValueError):
                 asked = 0
-            t0 = time.time()
-            result, _ = answer(message, DATA, body.get('slots'), clean_history(body.get('history')), asked, ask_gemini)
+            t0, used = time.time(), []
+            result, _ = answer(message, DATA, body.get('slots'), clean_history(body.get('history')), asked, make_asker(used))
             result['seconds'] = round(time.time() - t0, 1)
-            result['engine'] = 'api'
+            result['engine'], result['model'] = 'api', used[-1]
             return self.send_json(200, result)
         except errors.APIError as e:
-            print('[agent] api error:', e.code, e.status, e.message, file=sys.stderr, flush=True)
-            if e.code == 429:  # 무료 범위의 횟수를 다 썼거나 한꺼번에 몰렸을 때
+            if e.code in (429, 503):  # 모든 모델이 몰렸거나 무료 범위의 횟수를 다 썼을 때
                 return self.send_json(429, {'error': 'AI가 지금 바빠요. 조금 뒤에 다시 보내 주세요.'})
             return self.send_json(502, {'error': 'AI 답을 받지 못했어요. 조금 뒤에 다시 보내 주세요.'})
         except httpx2.HTTPError as e:
