@@ -1,5 +1,5 @@
 // 날씨·동행별 활동 바꾸기: 동네, 누구와(아이 나이·유모차), 그날 날씨, 계절, 나설 때, 쓸 시간, 하고 싶은 것을 고르면
-// 맞는 활동 1~3개와 "스테이션에 짐 맡기기 → 활동 → 샤워 → 저녁" 시간표, 빌릴 장비와 금액을 보여 줘요.
+// 맞는 활동 1~3개와 "스테이션에 짐 맡기기 → 활동 → 샤워 → 점심·카페·저녁(끝나는 시각에 맞춰)" 시간표, 빌릴 장비와 금액을 보여 줘요.
 // 비·강풍이면 하고 싶던 활동을 날씨에 맞는 것으로 바꾸고, 왜 바꿨는지 알려 줘요.
 // 데이터: data/activities.json, data/oreums.json, data/courses.json, data/stations.json, data/pass.json, data/weather.json, data/weather_rules.json
 
@@ -15,6 +15,11 @@ const dur = m => `${Math.floor(m / 60) ? `${Math.floor(m / 60)}시간 ` : ''}${m
 const won = n => n.toLocaleString('ko-KR') + '원';
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+// 씻고 나서 할 일: 끝나는 시각에 맞춰요 (11시 전 다음 일정, 14시 반 전 점심, 17시 전 카페·간식, 그 뒤 저녁)
+const afterShower = t => t < 11 * 60 ? { icon: '🧭', row: '다음 일정으로', say: '다음 일정으로 가요' }
+  : t < 14.5 * 60 ? { icon: '🍽️', row: '점심 먹으러 가기', say: '점심 먹으러 가요' }
+  : t < 17 * 60 ? { icon: '☕', row: '카페·간식', say: '카페에서 쉬어요' }
+  : { icon: '🍽️', row: '저녁 먹으러 가기', say: '저녁 먹으러 가요' };
 const KIND = { run: '달리기', walk: '걷기', oreum: '오름', sea: '바다', indoor: '실내' };
 const WANT_OF = { run: 'run', walk: 'walk', oreum: 'walk', sea: 'sea' }; // "걷기·오름"은 걷기와 오름 둘 다
 const WANT_NAME = { run: '달리기', walk: '걷기·오름', sea: '바다 물놀이' };
@@ -119,7 +124,8 @@ function evaluate(a, D, ask, W) {
   const close = toMin(s.hours.split('~')[1]);
   if (t + R.showerMin > close) return no(`${s.name.ko}가 ${s.hours.split('~')[1]}에 닫아 씻을 시간이 없어요`);
   rows.push([t, '🚿', fam ? `${s.name.ko} 가족 샤워실` : `${s.name.ko}에서 샤워`, `${R.showerMin}분${fam ? ' · 한 칸에 온 가족이 함께' : ''}`]); t += R.showerMin;
-  rows.push([t, '🍽️', '저녁 먹으러 가기', `${s.name.ko} 근처`]);
+  const next = afterShower(t);
+  rows.push([t, next.icon, next.row, `${s.name.ko} 근처`]);
   x.rows = rows; x.total = t - start;
   const budget = ask.hours * 60;
   if (x.total > budget) return no(`${dur(x.total)} 걸려 쓸 시간(${dur(budget)})을 넘어요`);
@@ -247,7 +253,7 @@ export function meetHtml(m, D, q) {
       <h3 class="rt-title">🤝 ${hm(m.meetAt)} ${esc(s.name.ko)}에서 만나요</h3>
       <ul class="rt-why">
         <li class="ok">한 사람은 ${esc(m.run.name)}, 한 사람은 ${esc(m.walk.name)}</li>
-        <li class="ok">둘 다 ${esc(s.name.ko)}에서 씻고 같이 저녁을 먹으러 가요</li>${early}
+        <li class="ok">둘 다 ${esc(s.name.ko)}에서 씻고 같이 ${afterShower(m.meetAt).say}</li>${early}
       </ul>
       <div class="tp-cost">
         <div><span>🏃 달리는 사람</span><b>${won(m.run.sum)}</b></div>
@@ -376,7 +382,7 @@ function init(D) {
   let last = null;
   const kit = resultKit({
     box: $('acResult'), form: $('acForm'), screen: 'activity', kind: '오늘 할 일',
-    steps: ['날씨와 바람 살피는 중', '함께 가는 사람에 맞추는 중', '씻고 저녁까지 시간표 짜는 중'],
+    steps: ['날씨와 바람 살피는 중', '함께 가는 사람에 맞추는 중', '씻고 다음 일정까지 시간표 짜는 중'],
     draw,
     again() {
       const n = last?.r.count || 0; if (n < 2) return null;
