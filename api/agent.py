@@ -82,6 +82,10 @@ def make_asker(used):
                 if e.code not in (404, 429, 500, 503, 504):  # 키가 틀린 것 같은 문제는 모델을 바꿔도 같아요
                     raise
                 last = e
+            except ValueError as e:  # JSON 모양이 깨진 답이면 모델을 쉬게 하지 않고 다음 모델에게 다시 물어요
+                print(f'[agent] {model} bad json:', e, file=sys.stderr, flush=True)
+                last = e
+                continue
             except httpx2.TimeoutException as e:
                 print(f'[agent] {model} timeout', file=sys.stderr, flush=True)
                 last = e

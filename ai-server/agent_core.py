@@ -153,7 +153,11 @@ def turn_text(message, data, slots, history, asked, force_plan=False):
 def parse_json(text):
     text = re.sub(r'^```(?:json)?\s*|\s*```$', '', text.strip())  # 코드 블록 표시가 붙어 오면 떼요
     start, end = text.find('{'), text.rfind('}')
-    return json.loads(text[start:end + 1])
+    text = text[start:end + 1]
+    try:
+        return json.loads(text)
+    except ValueError:  # 마지막 항목 뒤에 쉼표가 남은 JSON은 쉼표만 떼고 다시 읽어요
+        return json.loads(re.sub(r',(\s*[}\]])', r'\1', text))
 
 
 def wind_from_deg(ko_name):

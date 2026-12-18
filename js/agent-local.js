@@ -35,7 +35,7 @@ const CUE = {
   run: /달리|달릴|달려|뛰|러닝(?!화)|조깅|코스|\bruns?\b|running|jog|course|跑/i
 };
 // 이 사이트 데이터로 답할 수 없는 이야기
-const OFF = /렌터카|렌트카|항공권|비행기\s?표|(숙소|호텔|펜션|게스트하우스)\s?(추천|예약|찾)|환율|면세|병원|약국|주차|쇼핑|car rental|rent a car|book (a )?(hotel|flight)|hotel recommend|exchange rate|hospital|租車|訂房|機票|匯率/i;
+const OFF = /렌터카|렌트카|항공권|비행기\s?표|(숙소|호텔|펜션|게스트하우스)\s?(추천|예약|찾)|(한라산|백록담|탐방|입산|입장권|티켓).{0,8}예약|환율|면세|병원|약국|주차|쇼핑|car rental|rent a car|book (a )?(hotel|flight)|hotel recommend|exchange rate|hospital|租車|訂房|機票|匯率/i;
 function detectTask(t, prevTask, picked) {
   if (picked && prevTask) return prevTask; // 버튼으로 고른 말은 하던 과제 그대로예요
   // 하던 계획을 고치는 말("더 짧게 달릴래요", "시장 대신 해산물")이면 과제를 바꾸지 않아요
@@ -314,7 +314,7 @@ export function localAnswer(input, D) {
   else if (got.kinds || got.dinner === 'none') delete slots.noFood;
   const spec = TASKS[task];
   const areaName = id => { const a = D.areas.find(x => x.id === id); return a ? a.name[L] || a.name.ko : ''; };
-  const anyway = /알아서|아무거나|그냥\s?짜|you choose|anything|whatever|surprise me|隨便|幫我決定/i.test(text);
+  const anyway = ANYWAY.test(text);
 
   // 활동: 가족이면 아이 나이, 가족이 아니면 아이·유모차는 묻지 않아요
   const required = [...spec.required, ...(task === 'activity' && slots.who === 'family' ? ['kid'] : [])];
@@ -379,8 +379,48 @@ function weatherOf(D, slots) {
 // 오늘 달릴 코스와 저녁: 편도 코스 화면(findRoutes)과 저녁 일정 화면(planEvening)과 같은 계산이에요
 // AI가 모은 조건(a.slots)으로 코스와 저녁을 다시 골라요. AI는 조건만 알아듣고, 고르기는 늘 이 계산이 해요.
 // prev는 이번 말을 하기 전의 조건이에요.
-export function tidyAi(a, D, text, prev = {}) {
+const ANYWAY = /알아서|아무거나|그냥\s?짜|you choose|anything|whatever|surprise me|隨便|幫我決定/i;
+// 여행자가 그 조건을 말했다고 볼 수 있는 말. 이런 말이 없는데 AI가 값을 채웠으면 짐작한 거예요
+const SAID = {
+  km: /\d|킬로|키로|짧|길게|긴|멀리|보통|적당|가볍|편하|편한|조금|살짝|제대로|많이|천천|쉬운|쉽|short|long|easy|light|quick|far|medium|短|長|輕|一般|公里/i,
+  time: /낮|밤|저녁|아침|새벽|오전|오후|점심|정오|노을|일몰|석양|일출|야간|야경|퇴근|지금|바로|\d\s?시|해\s?(가\s?)?(질|진|지|뜰|뜨)|day|night|morning|noon|evening|sun|now|am\b|pm\b|\d:\d|白天|晚|早|夜|下午|日落|日出|現在|點/i,
+  dinner: /저녁|밥|먹|식사|맛집|식당|시장|카페|고기|국수|해산물|회\b|디저트|배고|dinner|eat|food|meal|restaurant|market|cafe|hungry|晚餐|吃|餐|市場|咖啡/i,
+  party: /\d\s?(명|인|people)|혼자|나만|둘|셋|넷|다섯|여섯|여럿|같이|함께|우리|친구|커플|가족|부부|남편|아내|애인|아이|부모|엄마|아빠|이랑|하고\s|alone|solo|myself|two|three|four|we\b|us\b|friend|couple|family|wife|husband|partner|一個人|兩|三|四|朋友|家人|情侶|我們/i,
+  flight: /\d|정오|자정|noon|midnight|[一二三四五六七八九十兩]點/i
+};
+
+// AI가 짐작해 넣은 조건을 빼고, 꼭 필요한 것이 비면 되묻게 해요. 이미 되물을 만큼 물었으면 기본값으로 표시만 해요
+function dropGuesses(a, text, prev, S, opt) {
+  const spec = TASKS[a.task];
+  const guessed = Object.keys(SAID).filter(k => spec.ask.includes(k) && a.slots[k] !== undefined && prev[k] === undefined && !SAID[k].test(text));
+  if (!guessed.length) return a;
+  const isHard = k => spec.hard.includes(k);
+  const slots = { ...a.slots };
+  if (opt.asked >= MAX_ASKS || ANYWAY.test(text)) { // 비행기 시각은 이때도 짐작하지 않아요
+    guessed.filter(isHard).forEach(k => delete slots[k]);
+    const left = spec.hard.filter(k => slots[k] === undefined);
+    if (left.length) return { ...a, type: 'ask', slots, ask: left, reply: S.hard, counted: true };
+    return { ...a, assumed: [...new Set([...(a.assumed || []), ...guessed])] };
+  }
+  guessed.forEach(k => { delete slots[k]; if (k === 'dinner') delete slots.kinds; });
+  const missing = spec.required.filter(k => slots[k] === undefined);
+  if (a.type === 'plan' && !missing.length) return { ...a, slots: { ...a.slots }, assumed: [...new Set([...(a.assumed || []), ...guessed])] };
+  const ask = spec.ask.filter(k => slots[k] === undefined && !(k === 'party' && slots.dinner === 'none'));
+  return { ...a, type: 'ask', slots, ask, reply: spec.hard.some(k => missing.includes(k)) ? S.hard : S.ask[a.task], counted: true };
+}
+
+export function tidyAi(a, D, text, prev = {}, opt = {}) {
   const L = SAY[a.lang] ? a.lang : 'ko', S = SAY[L];
+  const menu = reply => ({ ...a, type: 'ask', reply, ask: [], slots: prev, counted: false, menu: true });
+  // 데이터 밖 이야기면 없다고 말하고, 할 수 있는 세 가지를 보여 줘요
+  if (a.type === 'ask' && !opt.picked && OFF.test(text)) return menu(S.off);
+  // 태풍·센 바람·비는 안전에 관한 말이라, AI가 놓쳐도 꼭 조건에 넣어요
+  const sky = parseSky(text);
+  if (sky) a.slots = { ...a.slots, sky, ...(sky === 'strong' ? {} : { rain: true }) };
+  if (!opt.picked) a = dropGuesses(a, text, prev, S, { asked: opt.asked || 0 });
+  // 무엇을 원하는지 아직 모르면 코스로 넘겨짚지 않고 세 과제 중에 고르게 해요
+  if (a.type === 'ask' && !prev.task && !sky && !detectTask(text) && !uncovered(text)
+    && !Object.entries(a.slots).some(([k, v]) => !['task', 'lang', 'sky', 'rain', 'stroller', 'split'].includes(k) && v != null && v.length !== 0)) return menu(S.help);
   // "더 짧게/길게"를 AI가 거리에 반영하지 못했으면 한 단계 옮겨요
   const step = /더\s?(짧|가볍)|shorter|更短|短一點/i.test(text) ? -1 : /더\s?(길|멀리)|longer|更長|長一點/i.test(text) ? 1 : 0;
   const kms = [2.5, 4, 8], i = kms.indexOf(prev.km);
@@ -395,6 +435,9 @@ export function tidyAi(a, D, text, prev = {}) {
       if (!a.ask.length && ['area', 'km', 'time'].every(k => a.slots[k] !== undefined)) a = { ...a, type: 'plan', slots: { dinner: 'none', ...a.slots } };
     }
   }
+  // 태풍이면 저녁을 어떻게 할지 묻기 전에, 달리지 말라고 먼저 말해요
+  if (a.type === 'ask' && a.task === 'run' && a.slots.sky === 'storm' && ['area', 'km', 'time'].every(k => a.slots[k] !== undefined))
+    a = { ...a, type: 'plan', slots: { dinner: 'none', ...a.slots }, assumed: a.slots.dinner ? a.assumed : [...(a.assumed || []), 'dinner'] };
   if (a.type === 'plan') {
     if (a.task === 'run') return planFromSlots(a, D, text);
     if (S.plan[a.task]) a.reply = S.plan[a.task]; // 무엇을 골랐는지는 계산 결과 카드가 말해요

@@ -144,6 +144,7 @@ function slotSummary(slots, assumed = []) {
   const a = AREAS.find(x => x.id === slots.area);
   const mark = k => assumed.includes(k) ? '<em>(기본값)</em>' : '';
   const parts = [];
+  const wind = { strong: '💨 센 바람', storm: '🌪️ 강풍' };
   if (slots.task === 'activity') {
     const k = T.ko;
     if (slots.area) parts.push(`📍 ${esc(a ? a.name.ko : slots.area)}${mark('area')}`);
@@ -160,16 +161,18 @@ function slotSummary(slots, assumed = []) {
     if (slots.flight) parts.push(`✈️ ${esc(slots.flight)} ${slots.flightType ? T.ko.typeOpt[slots.flightType] : ''}`);
     if (slots.km) parts.push(`🏃 ${esc(T.ko.kmOpt[slots.km])}${mark('km')}`);
     if (slots.shoes !== undefined) parts.push(`👟 ${T.ko.shoesOpt[slots.shoes]}${mark('shoes')}`);
-    if (slots.rain) parts.push('☔ 비');
+    if (wind[slots.sky]) parts.push(wind[slots.sky]);
+    else if (slots.rain) parts.push('☔ 비');
     return parts.length ? `<p class="ag-slots" aria-label="알아들은 조건">${parts.join('<span>·</span>')}</p>` : '';
   }
   if (slots.area) parts.push(`📍 ${esc(a ? a.name.ko : slots.area)}${mark('area')}`);
   if (slots.km) parts.push(`🏃 ${esc(T.ko.kmOpt[slots.km])}${mark('km')}`);
   if (slots.time) parts.push(`${slots.time === 'night' ? '🌙' : '☀️'} ${T.ko.timeOpt[slots.time]}${mark('time')}`);
   if (slots.dinner === 'want') parts.push(`🍽️ 저녁${slots.kinds?.length ? ' · ' + esc(slots.kinds.join(', ')) : ''}`);
-  else if (slots.dinner === 'none') parts.push('🍽️ 저녁 없이');
+  else if (slots.dinner === 'none') parts.push(`🍽️ 저녁 없이${mark('dinner')}`);
   if (slots.party && slots.dinner === 'want') parts.push(`👥 ${slots.party >= 3 ? slots.party + '명' : T.ko.partyOpt[slots.party]}`);
-  if (slots.rain) parts.push('☔ 비');
+  if (wind[slots.sky]) parts.push(wind[slots.sky]);
+  else if (slots.rain) parts.push('☔ 비');
   return parts.length ? `<p class="ag-slots" aria-label="알아들은 조건">${parts.join('<span>·</span>')}</p>` : '';
 }
 
@@ -473,7 +476,7 @@ async function askAgent(text, opt = {}) {
     wait.remove();
     if (a.engine !== 'local' && opt.slots) a.slots = { ...a.slots, ...opt.slots }; // 버튼으로 고른 값은 AI가 바꾸지 못해요
     // AI는 조건만 모으고, 코스와 저녁은 편도 코스·저녁 일정 화면과 같은 계산으로 골라요
-    if (a.engine !== 'local') a = tidyAi(a, { ...DATA, areas: AREAS, places: PLACES }, text, state.slots);
+    if (a.engine !== 'local') a = tidyAi(a, { ...DATA, areas: AREAS, places: PLACES }, text, state.slots, { asked: state.asked, picked: opt.picked });
     // 데이터에 없는 음식을 말했는데 AI가 그 말을 빠뜨렸으면, 없다고 꼭 알려요
     const none = a.engine !== 'local' && a.task === 'run' && noFood(text);
     if (none && !(a.reply + (a.notes || []).join(' ')).match(new RegExp(`${none}|data|資料`, 'i')))
