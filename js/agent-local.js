@@ -371,6 +371,16 @@ function weatherOf(D, slots) {
 }
 
 // 오늘 달릴 코스와 저녁: 편도 코스 화면(findRoutes)과 저녁 일정 화면(planEvening)과 같은 계산이에요
+// AI가 모은 조건(a.slots)으로 코스와 저녁을 다시 골라요. AI는 조건만 알아듣고, 고르기는 늘 이 계산이 해요.
+export function planFromSlots(a, D, text) {
+  const L = SAY[a.lang] ? a.lang : 'ko';
+  const now = new Date(Date.now() + 9 * 3600e3); // 제주 시각
+  const none = noFood(text), far = !AREA.some(([, re]) => re.test(text)) && uncovered(text);
+  const plan = runPlan({ ...a.slots, noFood: none }, a.assumed || [], D, L, SAY[L], now.getUTCHours() * 60 + now.getUTCMinutes());
+  if (far) plan.notes.unshift(`${far.name}에는 스테이션이 없어서 가까운 편인 동네로 골랐어요`);
+  return { ...plan, slots: a.slots, lang: L, engine: a.engine, seconds: a.seconds };
+}
+
 function runPlan(slots, assumed, D, L, S, nowMin) {
   const W = D.weather || {}, weather = weatherOf(D, slots);
   const ask = { area: slots.area, km: slots.km, night: slots.time === 'night', lang: L,

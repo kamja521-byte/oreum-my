@@ -15,7 +15,7 @@
 import { makePlan, planHtml as tripPlanHtml, noPlanHtml } from './trip.js';
 import { windFromDeg, DEFAULT_RULES } from './routes.js';
 import { checkHtml } from './result-kit.js';
-import { localAnswer } from './agent-local.js';
+import { localAnswer, planFromSlots } from './agent-local.js';
 import { checkoutAlts, activityAlts, dinnerAlts, noFood } from './agent-alt.js';
 import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
 
@@ -289,7 +289,7 @@ function planHtml(a) {
   </div>
   <p class="ag-meta">${a.engine === 'local'
     ? 'AI 없이 브라우저가 말 속 단어로 조건을 알아들었어요 · 코스·저녁은 편도 코스·저녁 일정 화면과 같은 계산이에요'
-    : (a.engine === 'api' ? 'AI(Gemini)가' : '테스트 서버의 AI가') + ' data/ 안에서만 골랐어요 · 시간·걷는 시간·바람 방향은 서버가 다시 계산했어요'} · 스테이션과 가게는 시안용 예시예요 · ${a.seconds}초</p>`);
+    : (a.engine === 'api' ? 'AI(Gemini)는' : '테스트 서버의 AI는') + ' 조건만 모았어요 · 코스·저녁은 편도 코스·저녁 일정 화면과 같은 계산으로 data/에서 골랐어요'} · 스테이션과 가게는 시안용 예시예요 · ${a.seconds}초</p>`);
   return parts.join('');
 }
 
@@ -409,6 +409,8 @@ async function askAgent(text, opt = {}) {
         a = local();
       } else if (err) { bubble('ai', `<p class="ag-reply">${esc(err)}</p>`); return; }
     }
+    // 코스와 저녁은 AI가 고른 것 대신, AI가 모은 조건으로 편도 코스·저녁 일정 화면과 같은 계산을 해요
+    if (DATA && a.engine !== 'local' && a.task === 'run' && a.type === 'plan') a = planFromSlots(a, { ...DATA, areas: AREAS, places: PLACES }, text);
     // 데이터에 없는 음식을 말했는데 AI가 그 말을 빠뜨렸으면, 없다고 꼭 알려요
     const none = a.engine !== 'local' && a.task === 'run' && noFood(text);
     if (none && !(a.reply + (a.notes || []).join(' ')).match(new RegExp(`${none}|data|資料`, 'i')))

@@ -34,6 +34,7 @@ HARD_ASK = {
     'zh': '請告訴我班機起飛時間，以及是國內線還是國際線。這兩項我不會用猜的。',
 }
 HHMM = re.compile(r'^([01]?\d|2[0-3]):([0-5]\d)$')
+STROLLER = re.compile(r'유모차|유아차|stroller|pram|buggy|嬰兒車|推車', re.I)
 MAX_ASKS = 2          # 되묻기는 최대 2번
 KMS = (2.5, 4, 8)     # 짧게·보통·길게
 PACE = {2.5: 7.0, 4: 6.5, 8: 6.0}  # 1km당 분 (js/routes.js와 같은 값)
@@ -284,6 +285,10 @@ def answer(message, data, client_slots, history, asked, asker):
         raw, cost = asker(data, turn_text(message, data, slots, history, asked, force))
         got = clean_slots(raw.get('slots'), data)
         task = raw.get('task') if raw.get('task') in TASKS else got.get('task') or slots.get('task') or 'run'
+        # 유모차는 여행자가 말했을 때만 믿어요. AI가 짐작해 넣은 것은 빼요
+        said = ' '.join([message] + [h['text'] for h in history if h['role'] == 'user'])
+        if 'stroller' in got and 'stroller' not in slots and not STROLLER.search(said):
+            got.pop('stroller')
         merged = {**slots, **got, 'task': task}
         spec = TASKS[task]
         lang = raw.get('lang') if raw.get('lang') in HARD_ASK else 'ko'
