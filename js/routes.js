@@ -95,7 +95,7 @@ export function findRoutes(stations, courses, ask) {
 }
 
 // ── 이유와 안내 문장 ───────────────────────────────────
-function reasons(r, ask) {
+export function reasons(r, ask) {
   const out = [];
   const wk = windName(ask.windFrom, 'ko');
   if (ask.windMs < 2) out.push({ ok: true, t: '바람이 약해서 어느 쪽으로 달려도 괜찮아요' });
@@ -135,7 +135,7 @@ function reasons(r, ask) {
 export const withKo = (obj, L) => L === 'ko' || !obj.ko || obj[L] === obj.ko ? obj[L]
   : L === 'zh' ? `${obj.zh}（${obj.ko}）` : `${obj[L]} (${obj.ko})`;
 
-function guide(r, ask) {
+export function guide(r, ask) {
   const L = ask.lang;
   const from = withKo(r.from.name, L), to = withKo(r.to.name, L), via = withKo(r.c.via, L), dir = dirName(r.run, L);
   const strongTail = ask.windMs >= 2 && r.tail >= 0.3;

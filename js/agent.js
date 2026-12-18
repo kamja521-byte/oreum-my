@@ -1,6 +1,8 @@
 // 대화 화면(#chat)의 AI Agent: 오늘 달릴 편도 코스와 저녁 일정
-// 테스트 서버(python ai-server/server.py, http://localhost:8787)로 열었을 때만 실제 AI와 대화해요.
-// 다른 곳(GitHub Pages, 8765 미리보기)에서는 지금까지처럼 시안 대화를 보여 줘요.
+// 두 가지 방식으로 돌아가요.
+// - AI 테스트 서버(python ai-server/server.py, http://localhost:8787)로 열면: 실제 AI가 말을 알아듣고 되물어요.
+// - 그 밖(GitHub Pages, 8765 미리보기)에서는: AI 없이 브라우저가 말 속 단어로 알아들어요(js/agent-local.js).
+//   API 키를 공개 사이트에 넣지 않으려고 이렇게 나눴어요. 답의 모양은 같아서 아래 그리기 코드를 같이 써요.
 //
 // 과제 세 가지: run(오늘 달릴 코스와 저녁), checkout(체크아웃 날 짐·샤워·공항 계획), activity(날씨·동행에 맞춰 일정 바꾸기)
 // checkout의 시간표·코스·비용은 AI가 아니라 체크아웃 화면과 같은 코드(js/trip.js makePlan)가 계산해요.
@@ -11,6 +13,7 @@
 
 import { makePlan, planHtml as tripPlanHtml, noPlanHtml } from './trip.js';
 import { windFromDeg, DEFAULT_RULES } from './routes.js';
+import { localAnswer } from './agent-local.js';
 import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
 
 const AGENT_PORT = '8787';
@@ -22,7 +25,9 @@ const nameOf = (name, L) => L === 'ko' || !name[L] ? name.ko : `${name[L]} (${na
 const chat = $('chat');
 
 // 대화 상태: 지금까지 대화, 알아낸 조건, 되물은 횟수
-const state = { history: [], slots: {}, asked: 0, lang: 'ko' };
+const state = { history: [], slots: {}, asked: 0, lang: 'ko', lastAsk: [] };
+let MODE = 'local'; // 'server'(AI 테스트 서버) 또는 'local'(브라우저)
+let PLACES = [];
 let AREAS = [];
 let DATA = null; // 체크아웃 계획에 쓰는 stations, courses, trip, weather, rules
 let ACT = null;  // 활동 바꾸기에 쓰는 데이터 (js/activity.js와 같은 모양)
@@ -81,7 +86,7 @@ function options(key, L) {
   if (key === 'time') return ['day', 'night'].map(k => [k, t.timeOpt[k]]);
   if (key === 'dinner') return [...KINDS.map(k => [k, t.kind[k]]), ['none', t.noDinner]];
   if (key === 'party') return [1, 2, 3].map(k => [k, t.partyOpt[k]]);
-  if (key === 'flight') return ['14:00', '16:00', '18:00', '19:00', '21:00'].map(k => [k, k]);
+  if (key === 'flight') return (state.slots.flightChoices || ['14:00', '16:00', '18:00', '19:00', '21:00']).map(k => [k, k]);
   if (key === 'checkout') return ['10:00', '11:00', '12:00'].map(k => [k, k]);
   if (key === 'flightType') return ['domestic', 'international'].map(k => [k, t.typeOpt[k]]);
   if (key === 'shoes') return [false, true].map(k => [k, t.shoesOpt[k]]);
@@ -230,9 +235,13 @@ function planHtml(a) {
     ${c ? '<button class="btn ghost" data-go="routes" style="padding:11px;margin-top:6px">편도 코스 화면에서 더 보기</button>' : ''}
     ${c ? `<button class="btn ghost" data-dinner="${esc(c.to.id)}" data-rain="${a.weather?.rain ? 'true' : 'false'}" style="padding:11px;margin-top:6px">도착 스테이션 근처 저녁 일정 다시 짜기</button>` : ''}
   </div>
-  <p class="ag-meta">테스트 서버의 AI가 data/ 안에서만 골랐어요 · 시간·걷는 시간·바람 방향은 서버가 다시 계산했어요 · 스테이션과 가게는 시안용 예시예요 · ${a.seconds}초</p>`);
+  <p class="ag-meta">${a.engine === 'local'
+    ? 'AI 없이 브라우저가 말 속 단어로 조건을 알아들었어요 · 코스·저녁은 편도 코스·저녁 일정 화면과 같은 계산이에요'
+    : '테스트 서버의 AI가 data/ 안에서만 골랐어요 · 시간·걷는 시간·바람 방향은 서버가 다시 계산했어요'} · 스테이션과 가게는 시안용 예시예요 · ${a.seconds}초</p>`);
   return parts.join('');
 }
+
+const who = a => a.engine === 'local' ? 'AI 없이 브라우저가 말 속 단어로 조건을 알아들었어요' : 'AI는 조건만 모았어요';
 
 // ── 체크아웃 날 계획 ────────────────────────────────────
 // AI가 모은 조건으로, 체크아웃 화면과 같은 makePlan이 시간표를 계산해요.
@@ -252,7 +261,7 @@ function checkoutHtml(a) {
     parts.push(`<div class="ag-trip">${p ? tripPlanHtml(p, ask, trip, AREAS, rules) : noPlanHtml(ask)}</div>`);
   }
   if (a.notes?.length) parts.push(`<p class="backup">${a.notes.map(esc).join('<br>')}</p>`);
-  parts.push(`<p class="ag-meta">AI는 조건만 모았어요 · 시간표·코스·비용은 체크아웃 날 계획 화면과 같은 계산으로 data/에서 만들었어요 · 스테이션과 요금은 시안용 예시예요 · ${a.seconds}초</p>`);
+  parts.push(`<p class="ag-meta">${who(a)} · 시간표·코스·비용은 체크아웃 날 계획 화면과 같은 계산으로 data/에서 만들었어요 · 스테이션과 요금은 시안용 예시예요 · ${a.seconds}초</p>`);
   return parts.join('');
 }
 
@@ -285,7 +294,7 @@ function activityHtml(a) {
     parts.push(`<div class="ag-trip">${box.join('')}</div>`);
   }
   if (a.notes?.length) parts.push(`<p class="backup">${a.notes.map(esc).join('<br>')}</p>`);
-  parts.push(`<p class="ag-meta">AI는 조건만 모았어요 · 활동 고르기·시간표·금액은 날씨·동행별 활동 화면과 같은 계산으로 data/에서 만들었어요 · 그림은 AI로 만든 이미지예요 · ${a.seconds}초</p>`);
+  parts.push(`<p class="ag-meta">${who(a)} · 활동 고르기·시간표·금액은 날씨·동행별 활동 화면과 같은 계산으로 data/에서 만들었어요 · 그림은 AI로 만든 이미지예요 · ${a.seconds}초</p>`);
   return parts.join('');
 }
 
@@ -307,17 +316,26 @@ async function askAgent(text) {
   const t0 = Date.now();
   const tick = setInterval(() => { wait.querySelector('.ag-sec').textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
   try {
-    const res = await fetch('/api/agent', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text, history: state.history, slots: state.slots, asked: state.asked })
-    });
-    const a = await res.json();
-    wait.remove();
-    if (!res.ok) { bubble('ai', `<p class="ag-reply">${esc(a.error || 'AI 답을 받지 못했어요.')}</p>`); return; }
+    let a;
+    if (MODE === 'local') {
+      await new Promise(r => setTimeout(r, 450)); // 답을 읽을 틈을 조금 둬요
+      a = localAnswer({ message: text, history: state.history, slots: state.slots, asked: state.asked, lastAsk: state.lastAsk },
+        { ...DATA, areas: AREAS, places: PLACES });
+      wait.remove();
+    } else {
+      const res = await fetch('/api/agent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, history: state.history, slots: state.slots, asked: state.asked })
+      });
+      a = await res.json();
+      wait.remove();
+      if (!res.ok) { bubble('ai', `<p class="ag-reply">${esc(a.error || 'AI 답을 받지 못했어요.')}</p>`); return; }
+    }
     state.history.push({ role: 'user', text });
     state.history.push({ role: 'ai', text: a.reply });
     state.slots = a.slots || state.slots;
     state.lang = a.lang || state.lang;
+    state.lastAsk = a.type === 'ask' ? (a.ask || []) : [];
     if (a.type === 'ask') {
       if (a.counted) state.asked += 1;
       wireAsk(bubble('ai ag-answer', askHtml(a)), a);
@@ -325,9 +343,12 @@ async function askAgent(text) {
       state.asked = 0; // 조건이 다 모였으니, 다음 말(예: "비 온대, 바꿔 줘")은 새로 고치는 요청이에요
       bubble('ai ag-answer', a.task === 'checkout' ? checkoutHtml(a) : a.task === 'activity' ? activityHtml(a) : planHtml(a));
     }
-  } catch {
+  } catch (e) {
     wait.remove();
-    bubble('ai', '<p class="ag-reply">테스트 서버에 닿지 못했어요. 서버 창이 켜져 있는지 확인해 주세요.</p>');
+    bubble('ai', MODE === 'local'
+      ? '<p class="ag-reply">말을 알아듣다가 문제가 생겼어요. 조금 다르게 다시 말해 주세요.</p>'
+      : '<p class="ag-reply">테스트 서버에 닿지 못했어요. 서버 창이 켜져 있는지 확인해 주세요.</p>');
+    if (MODE === 'local') console.error(e);
   } finally {
     clearInterval(tick);
     input.disabled = sendBtn.disabled = false;
@@ -336,32 +357,40 @@ async function askAgent(text) {
 }
 
 function startOver() {
-  Object.assign(state, { history: [], slots: {}, asked: 0, lang: 'ko' });
+  Object.assign(state, { history: [], slots: {}, asked: 0, lang: 'ko', lastAsk: [] });
   chat.querySelectorAll('.bubble, .note').forEach(el => el.remove());
   bubble('ai', esc(T.ko.hello));
   $('chatInput').placeholder = '예: 탑동 숙소예요. 오늘 밤 가볍게 달리고 시장에서 저녁 먹고 싶어요';
 }
 
-// 테스트 서버로 열었을 때만 연결해요 (다른 곳에서는 /api 요청을 보내지 않아요)
-if (location.port === AGENT_PORT) {
-  fetch('/api/health').then(r => r.ok && r.json()).then(async h => {
-    if (!h?.ok) return;
-    const get = url => fetch(url).then(r => r.json());
-    try {
-      const [st, co, trip, weather, rules] = await Promise.all([get('data/stations.json'), get('data/courses.json'), get('data/trip.json'),
-        get('data/weather.json').catch(() => null), get('data/weather_rules.json').catch(() => DEFAULT_RULES)]);
-      AREAS = st.areas;
-      DATA = { stations: st.stations, courses: co.courses, trip, weather, rules };
-      const [A, oreums, pass] = await Promise.all([get('data/activities.json'), get('data/oreums.json'), get('data/pass.json')]);
-      ACT = { A, oreums, courses: co.courses, areas: st.areas, st: Object.fromEntries(st.stations.map(x => [x.id, x])),
-        pass, weather, rules, windDir: weather?.windDir ?? '서풍' };
-    } catch { AREAS = AREAS || []; }
-    window.askAgent = askAgent; // index.html의 대화 send()가 이 함수를 불러요
-    const note = document.createElement('p');
-    note.className = 'ag-on';
-    note.innerHTML = '🧪 AI 테스트 서버에 연결됐어요. 오늘 달릴 코스·저녁, 체크아웃 날 짐·샤워·공항 계획, 날씨·동행에 맞춘 활동까지 대화로 짜요. 빠진 조건은 AI가 되물어요. <button type="button" class="ag-reset">처음부터 다시</button>';
-    note.querySelector('.ag-reset').addEventListener('click', startOver);
-    chat.prepend(note);
-    startOver(); // 시안 대화는 지우고 새 대화로 시작해요
-  }).catch(() => {});
+// 데이터를 읽고 대화를 시작해요. 테스트 서버(8787)에 AI가 있으면 AI로, 없으면 브라우저 방식으로요.
+async function connect() {
+  const get = url => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.json(); });
+  if (location.port === AGENT_PORT) {
+    const h = await get('/api/health').catch(() => null);
+    if (h?.ok) MODE = 'server';
+  }
+  try {
+    const [st, co, trip, weather, rules, places] = await Promise.all([get('data/stations.json'), get('data/courses.json'), get('data/trip.json'),
+      get('data/weather.json').catch(() => null), get('data/weather_rules.json').catch(() => DEFAULT_RULES), get('data/places.json')]);
+    AREAS = st.areas;
+    PLACES = places.places;
+    DATA = { stations: st.stations, courses: co.courses, trip, weather, rules };
+    const [A, oreums, pass] = await Promise.all([get('data/activities.json'), get('data/oreums.json'), get('data/pass.json')]);
+    ACT = { A, oreums, courses: co.courses, areas: st.areas, st: Object.fromEntries(st.stations.map(x => [x.id, x])),
+      pass, weather, rules, windDir: weather?.windDir ?? '서풍' };
+  } catch {
+    if (MODE === 'local') return; // 데이터 없이는 브라우저 방식이 돌 수 없어서 시안 대화를 그대로 둬요
+  }
+  window.askAgent = askAgent; // index.html의 대화 send()가 이 함수를 불러요
+  const note = document.createElement('p');
+  note.className = 'ag-on';
+  note.innerHTML = (MODE === 'server'
+    ? '🧪 AI 테스트 서버에 연결됐어요. 오늘 달릴 코스·저녁, 체크아웃 날 짐·샤워·공항 계획, 날씨·동행에 맞춘 활동까지 대화로 짜요. 빠진 조건은 AI가 되물어요.'
+    : '💬 AI 없이 돌아가는 대화예요. 말 속 단어(한국어·영어·중국어)로 조건을 알아듣고, 모르는 건 버튼으로 여쭤봐요. 코스·저녁, 체크아웃 날 계획, 날씨·동행에 맞춘 활동을 짜요.')
+    + ' <button type="button" class="ag-reset">처음부터 다시</button>';
+  note.querySelector('.ag-reset').addEventListener('click', startOver);
+  chat.prepend(note);
+  startOver(); // 시안 대화는 지우고 새 대화로 시작해요
 }
+connect();

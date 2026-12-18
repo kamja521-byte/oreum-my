@@ -71,7 +71,7 @@ export function planEvening(station, places, ask, pinId) {
 
 // ── 이유와 안내 ────────────────────────────────────────
 const LANG_NAME = { en: 'English', zh: '中文' };
-function reasons(v, ask, idx) {
+export function reasons(v, ask, idx) {
   const p = v.p, out = [];
   if (idx === 0 && p.kind === ask.want) out.push({ ok: true, t: `먹고 싶다고 고른 종류(${ask.want})와 같아요` });
   out.push({ ok: true, t: `${idx ? '앞 가게' : '스테이션'}에서 걸어서 ${v.walk}분` });
@@ -84,7 +84,7 @@ function reasons(v, ask, idx) {
   return out;
 }
 
-function guide(station, plan, ask) {
+export function guide(station, plan, ask) {
   const L = ask.lang === 'ko' ? 'ko' : ask.lang;
   const [a, b] = plan.stops;
   // 영어·중국어에서는 가게 이름과 메뉴 뒤에 한국어를 함께 적어 간판을 찾고 그대로 주문할 수 있게 해요
