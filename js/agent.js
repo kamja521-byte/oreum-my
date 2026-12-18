@@ -15,7 +15,7 @@
 import { makePlan, planHtml as tripPlanHtml, noPlanHtml } from './trip.js';
 import { windFromDeg, DEFAULT_RULES } from './routes.js';
 import { checkHtml } from './result-kit.js';
-import { localAnswer, tidyAi } from './agent-local.js';
+import { localAnswer, tidyAi, TASKS } from './agent-local.js';
 import { checkoutAlts, activityAlts, dinnerAlts, noFood } from './agent-alt.js';
 import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
 
@@ -30,7 +30,13 @@ const chat = $('chat');
 
 // 대화 상태: 지금까지 대화, 알아낸 조건, 되물은 횟수
 const state = { history: [], slots: {}, asked: 0, lang: 'ko', lastAsk: [] };
-let MODE = 'local'; // 'server'(AI 테스트 서버), 'api'(Vercel 함수) 또는 'local'(브라우저)
+// AI가 어디에 있는지: 'server'(AI 테스트 서버) 또는 'api'(Vercel 함수)
+const AI = location.port === AGENT_PORT ? { kind: 'server', url: '/api/agent', health: '/api/health', wait: 90000 }
+  : { kind: 'api', url: AGENT_API, health: AGENT_API, wait: 20000 };
+// AI가 켜져 있으면 'server'나 'api', 꺼져 있으면 'local'(규칙 기반). 꺼져도 1분 뒤 다음 말에서 다시 확인해요
+let MODE = 'local';
+let nextCheck = 0;
+const RECHECK = 60000;
 let PLACES = [];
 let AREAS = [];
 let DATA = null; // 체크아웃 계획에 쓰는 stations, courses, trip, weather, rules
@@ -42,7 +48,7 @@ const KINDS = ['시장', '해산물', '고기·국수', '카페·디저트', '�
 const T = {
   ko: {
     area: '어느 동네', km: '얼마나', time: '언제', dinner: '달린 뒤 저녁', party: '몇 명',
-    flight: '비행기 출발 (다른 시각은 직접 적어 주세요)', flightType: '노선', checkout: '체크아웃', shoes: '러닝화',
+    flight: '비행기 출발', exact: '다른 시각', edit: '조건 바꾸기', menu: '다른 계획 짜기', editAsk: '바꿀 조건만 골라 주세요. 나머지는 그대로 둘게요.', menuAsk: '무엇을 짜 드릴까요?', flightType: '노선', checkout: '체크아웃', shoes: '러닝화',
     typeOpt: { domestic: '국내선', international: '국제선' }, shoesOpt: { false: '챙겨 왔어요', true: '빌릴래요' },
     who: '누구와', kid: '아이 나이', stroller: '유모차', wants: '하고 싶은 것 (여러 개 골라도 돼요)', start: '나설 때', hours: '쓸 시간',
     whoOpt: { solo: '혼자', pair: '커플·친구', family: '아이와 가족' }, kidOpt: { '0-3': '0~3살', '4-7': '4~7살', '8-12': '8~12살' },
@@ -56,7 +62,7 @@ const T = {
   },
   en: {
     area: 'Where', km: 'How far', time: 'When', dinner: 'Dinner after', party: 'How many',
-    flight: 'Flight time (or type another time)', flightType: 'Flight type', checkout: 'Check-out', shoes: 'Running shoes',
+    flight: 'Flight time', exact: 'Other time', edit: 'Change details', menu: 'Plan something else', editAsk: 'Pick only what you want to change. I will keep the rest.', menuAsk: 'What shall I plan?', flightType: 'Flight type', checkout: 'Check-out', shoes: 'Running shoes',
     typeOpt: { domestic: 'Domestic', international: 'International' }, shoesOpt: { false: 'I have mine', true: 'Rent a pair' },
     who: 'With whom', kid: "Child's age", stroller: 'Stroller', wants: 'What you want to do (pick any)', start: 'Start', hours: 'Time you have',
     whoOpt: { solo: 'Just me', pair: 'Couple / friends', family: 'Family with kids' }, kidOpt: { '0-3': '0-3 yrs', '4-7': '4-7 yrs', '8-12': '8-12 yrs' },
@@ -69,7 +75,7 @@ const T = {
   },
   zh: {
     area: '哪一區', km: '跑多遠', time: '什麼時候', dinner: '跑完晚餐', party: '幾個人',
-    flight: '班機起飛（其他時間請直接輸入）', flightType: '航線', checkout: '退房', shoes: '跑鞋',
+    flight: '班機起飛', exact: '其他時間', edit: '更改條件', menu: '排其他計畫', editAsk: '只選要改的條件，其他會保留。', menuAsk: '要排什麼呢？', flightType: '航線', checkout: '退房', shoes: '跑鞋',
     typeOpt: { domestic: '國內線', international: '國際線' }, shoesOpt: { false: '自己有帶', true: '要租' },
     who: '和誰', kid: '孩子年齡', stroller: '嬰兒車', wants: '想做什麼（可複選）', start: '出發時間', hours: '可用時間',
     whoOpt: { solo: '一個人', pair: '情侶・朋友', family: '帶孩子的家庭' }, kidOpt: { '0-3': '0~3歲', '4-7': '4~7歲', '8-12': '8~12歲' },
@@ -101,6 +107,23 @@ function options(key, L) {
   if (key === 'start') return [10, 14, 16].map(k => [k, t.startOpt[k]]);
   if (key === 'hours') return [1.5, 2, 3, 4].map(k => [k, t.hoursOpt[k]]);
   return [];
+}
+
+// 지금 조건에 이미 들어 있는 값인지 (조건 바꾸기에서 눌린 모양으로 보여 줘요)
+function isSet(key, v) {
+  const s = state.slots;
+  if (key === 'dinner') return v === 'none' ? s.dinner === 'none' : s.dinner === 'want' && !!s.kinds?.includes(v);
+  if (key === 'wants') return !!s.wants?.includes(v);
+  if (key === 'party' && v === 3) return s.party >= 3;
+  return s[key] === v;
+}
+
+// 고른 버튼을 한꺼번에 조건에 넣고, 바뀐 조건만 돌려줘요
+function applyPicks(picks) {
+  if (picks.who && picks.who.v !== state.slots.who) { delete state.slots.kid; delete state.slots.stroller; }
+  Object.keys(picks).forEach(k => applyPick(k, picks[k].v));
+  const keys = Object.keys(picks).flatMap(k => k === 'dinner' ? ['dinner', 'kinds'] : [k]);
+  return Object.fromEntries(keys.filter(k => state.slots[k] !== undefined).map(k => [k, state.slots[k]]));
 }
 
 // 버튼으로 고른 값을 조건에 넣어요
@@ -177,11 +200,22 @@ function startTask(k) {
 }
 chat.addEventListener('click', e => {
   const t = e.target.closest('[data-task]'); if (t) return startTask(t.dataset.task);
+  const go = e.target.closest('[data-open]'); // 결과 뒤의 "조건 바꾸기", "다른 계획 짜기"
+  if (go && !busy) return go.dataset.open === 'edit' ? openEdit() : openMenu();
   const b = e.target.closest('[data-alt]'); if (!b || busy) return;
   const alt = JSON.parse(b.dataset.alt);
   Object.assign(state.slots, alt.slots);
-  say(alt.say, { picked: true });
+  say(alt.say, { picked: true, slots: alt.slots });
 });
+// 이 두 가지는 정해진 버튼이라 AI가 있든 없든 바로 보여 줘요
+function openEdit() {
+  const s = state.slots, t = tr(state.lang);
+  const ask = TASKS[s.task || 'run'].ask.filter(k => !(k === 'party' && s.dinner !== 'want') && !((k === 'kid' || k === 'stroller') && s.who !== 'family'));
+  state.lastAsk = ask;
+  const a = { type: 'ask', task: s.task, lang: state.lang, reply: t.editAsk, ask, slots: s, edit: true };
+  wireAsk(bubble('ai ag-answer', askHtml(a)), a);
+}
+function openMenu() { bubble('ai ag-answer', `<p class="ag-reply">${esc(tr(state.lang).menuAsk)}</p>${menuHtml()}`); }
 
 // ── 결과 뒤: 가까운 대안과 이어서 할 말 ─────────────────────
 const altBtn = x => `<button type="button" class="ag-chip" data-alt="${esc(JSON.stringify({ say: x.say, slots: x.slots || {} }))}">${esc(x.go)}</button>`;
@@ -199,7 +233,8 @@ function moreHtml(a) {
   const windy = ['strong', 'storm'].includes(a.slots.sky); // 센 바람에는 바다를 권하지 않고, 강풍 조건을 비로 덮어쓰지 않아요
   const same = ([k, v]) => JSON.stringify(a.slots[k]) === JSON.stringify(v);
   const list = (MORE[a.task] || MORE.run).filter(([, , s]) => !Object.entries(s).every(same) && !(windy && (s.wants || s.rain)));
-  return list.length ? `<div class="ag-more"><b>이어서 바꿔 볼까요?</b><div class="ag-chips">${list.map(([go, t, s]) => altBtn({ go, say: t, slots: s })).join('')}</div></div>` : '';
+  const t = tr(a.lang), open = (k, label) => `<button type="button" class="ag-chip" data-open="${k}">${esc(label)}</button>`;
+  return `<div class="ag-more"><b>이어서 바꿔 볼까요?</b><div class="ag-chips">${list.map(([go, say, s]) => altBtn({ go, say, slots: s })).join('')}${open('edit', '⚙️ ' + t.edit)}${open('menu', '↩ ' + t.menu)}</div></div>`;
 }
 
 const whyList = list => list?.length
@@ -212,19 +247,20 @@ function askHtml(a) {
     <div class="ag-ask" data-key="${key}" role="group" aria-label="${esc(t[key])}">
       <b>${esc(t[key])}</b>
       <div class="ag-chips">${options(key, L).map(([v, label]) =>
-        `<button type="button" class="ag-chip" data-v="${esc(v)}" aria-pressed="${key === 'area' && v === a.slots?.nearArea}">${esc(label)}</button>`).join('')}</div>
+        `<button type="button" class="ag-chip" data-v="${esc(v)}" aria-pressed="${a.edit ? isSet(key, v) : key === 'area' && v === a.slots?.nearArea}">${esc(label)}</button>`).join('')}${key === 'flight'
+        ? `<label class="ag-time">${esc(t.exact)} <input type="time" value="${a.edit ? esc(a.slots.flight || '') : ''}"></label>` : ''}</div>
     </div>`).join('');
   return `${slotSummary(a.slots)}<p class="ag-reply">${esc(a.reply)}</p>
     ${groups ? `${groups}<div class="ag-ask-go">
       <button type="button" class="btn ag-send" disabled>${esc(t.send)}</button>
-      <button type="button" class="btn ghost ag-any">${esc(t.any)}</button></div>` : ''}${a.menu ? menuHtml() : ''}`;
+      ${a.edit ? '' : `<button type="button" class="btn ghost ag-any">${esc(t.any)}</button>`}</div>` : ''}${a.menu || !groups ? menuHtml() : ''}`;
 }
 
 function wireAsk(el, a) {
   const L = a.lang || 'ko';
   const picks = {};
   const sendBtn = el.querySelector('.ag-send');
-  const near = el.querySelector('[data-key="area"] .ag-chip[aria-pressed="true"]'); // 가까운 동네를 미리 골라 뒀으면
+  const near = !a.edit && el.querySelector('[data-key="area"] .ag-chip[aria-pressed="true"]'); // 가까운 동네를 미리 골라 뒀으면
   if (near) { picks.area = { v: near.dataset.v, label: near.textContent }; sendBtn.disabled = false; }
   el.querySelectorAll('.ag-ask').forEach(g => {
     g.addEventListener('click', e => {
@@ -240,19 +276,27 @@ function wireAsk(el, a) {
       g.querySelectorAll('.ag-chip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       picks[g.dataset.key] = { v: b.dataset.v, label: b.textContent };
       if (sendBtn) sendBtn.disabled = false;
+      const time = g.querySelector('.ag-time input'); if (time) time.value = b.dataset.v;
+    });
+    g.querySelector('.ag-time input')?.addEventListener('input', e => { // 비행기 시각을 분까지 정확하게
+      const v = e.target.value;
+      g.querySelectorAll('.ag-chip').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === v)));
+      if (v) picks.flight = { v, label: v }; else delete picks.flight;
+      if (sendBtn) sendBtn.disabled = !Object.keys(picks).length;
     });
   });
-  const lock = () => el.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  const lock = () => el.querySelectorAll('button, input').forEach(b => { b.disabled = true; });
   sendBtn?.addEventListener('click', () => {
-    const keys = Object.keys(picks); if (!keys.length) return;
-    keys.forEach(k => applyPick(k, picks[k].v));
+    const keys = Object.keys(picks); if (!keys.length || busy) return;
+    const slots = applyPicks(picks);
     lock();
-    say(keys.map(k => picks[k].label).join(' · '), { picked: true });
+    say(keys.map(k => picks[k].label).join(' · '), { picked: true, slots });
   });
   el.querySelector('.ag-any')?.addEventListener('click', () => {
-    Object.keys(picks).forEach(k => applyPick(k, picks[k].v));
+    if (busy) return;
+    const slots = applyPicks(picks);
     lock();
-    say([...Object.values(picks).map(p => p.label), tr(L).anyMsg].join(' · '), { picked: true });
+    say([...Object.values(picks).map(p => p.label), tr(L).anyMsg].join(' · '), { picked: true, slots });
   });
 }
 
@@ -367,7 +411,42 @@ function meBubble(text) {
 function say(text, opt) { meBubble(text); return askAgent(text, opt); }
 
 let busy = false;
-// opt.picked: 버튼으로 고른 말, opt.opener: 인사에서 과제를 고른 첫 말(정해진 되묻기라 AI를 부르지 않아요)
+
+// ── AI가 먼저, 없으면 규칙 기반 ─────────────────────────────
+const timed = async (url, ms, init) => {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { ...init, signal: ctl.signal }); return { ok: r.ok, body: await r.json() }; }
+  finally { clearTimeout(t); }
+};
+function setMode(m) {
+  MODE = m;
+  if (m === 'local') nextCheck = Date.now() + RECHECK;
+  $('chatMode').textContent = { server: '🧪 AI 테스트 서버와 대화해요', api: '🤖 AI(Gemini)와 대화해요', local: '💬 지금은 AI 없이, 정해진 질문과 버튼으로 짜 드려요' }[m];
+}
+async function checkAi(ms = 4000) {
+  const h = await timed(AI.health, ms).catch(() => null);
+  setMode(h?.ok && h.body?.ok ? AI.kind : 'local');
+}
+// AI 답이 화면에 쓸 수 있는 모양인지
+const usable = a => !!a && ['ask', 'plan'].includes(a.type) && !!TASKS[a.task] && typeof a.reply === 'string' && !!a.slots && typeof a.slots === 'object'
+  && (a.type === 'plan' || Array.isArray(a.ask));
+// AI에게 한 번 물어봐요. 늦거나, 거절되거나, 답이 깨졌으면 null이에요
+async function askAi(text) {
+  if (MODE === 'local' && Date.now() >= nextCheck) await checkAi(2500);
+  if (MODE === 'local') return null;
+  try {
+    const r = await timed(AI.url, AI.wait, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, history: state.history, slots: state.slots, asked: state.asked })
+    });
+    if (r.ok && usable(r.body)) return r.body;
+  } catch { /* 아래에서 규칙 기반으로 넘어가요 */ }
+  setMode('local'); // 1분 동안은 AI를 기다리지 않고 바로 답해요
+  bubble('ai ag-fallback', '<p class="ag-meta">AI가 지금 답하지 못해서, 정해진 질문과 버튼으로 이어 갈게요. 고른 조건은 그대로예요.</p>');
+  return null;
+}
+
+// opt.picked: 버튼으로 고른 말, opt.slots: 그 버튼이 정한 조건, opt.opener: 인사에서 과제를 고른 첫 말(정해진 되묻기라 AI를 부르지 않아요)
 async function askAgent(text, opt = {}) {
   if (busy) return;
   busy = true;
@@ -380,37 +459,21 @@ async function askAgent(text, opt = {}) {
   const tick = setInterval(() => { wait.querySelector('.ag-sec').textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
   try {
     await ready;
-    if (!DATA && (MODE === 'local' || opt.opener)) {
+    if (!DATA) await loadData(); // 처음에 못 읽었으면 한 번 더 읽어 봐요
+    if (!DATA) {
       wait.remove();
-      bubble('ai', '<p class="ag-reply">코스와 가게 데이터를 불러오지 못했어요. 없는 정보를 지어낼 수 없으니, 새로 고침한 뒤 다시 말해 주세요.</p>');
+      bubble('ai', '<p class="ag-reply">코스와 가게 데이터를 불러오지 못했어요. 없는 정보를 지어낼 수 없으니, 인터넷 연결을 확인하고 다시 말해 주세요.</p>');
       return;
     }
-    let a;
-    const local = () => localAnswer({ message: text, picked: opt.picked, history: state.history, slots: state.slots, asked: state.asked, lastAsk: state.lastAsk },
+    let a = null;
+    if (opt.opener) await new Promise(r => setTimeout(r, 450)); // 정해진 첫 질문. 읽을 틈을 조금 둬요
+    else a = await askAi(text);
+    a ||= localAnswer({ message: text, picked: opt.picked, history: state.history, slots: state.slots, asked: state.asked, lastAsk: state.lastAsk },
       { ...DATA, areas: AREAS, places: PLACES });
-    if (MODE === 'local' || opt.opener) {
-      await new Promise(r => setTimeout(r, 450)); // 답을 읽을 틈을 조금 둬요
-      a = local();
-      wait.remove();
-    } else {
-      let res = null, err = '';
-      try {
-        res = await fetch(MODE === 'api' ? AGENT_API : '/api/agent', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, history: state.history, slots: state.slots, asked: state.asked })
-        });
-        a = await res.json();
-        if (!res.ok) err = a.error || 'AI 답을 받지 못했어요.';
-      } catch { err = 'AI에 닿지 못했어요.'; }
-      wait.remove();
-      if (err && MODE === 'api' && res?.status !== 400) {
-        // 공개 AI가 바쁘거나 닿지 않으면, 이번 말은 브라우저 방식으로 답해요
-        bubble('ai ag-fallback', `<p class="ag-meta">${esc(err)} 이번에는 AI 없이 브라우저 방식으로 답할게요.</p>`);
-        a = local();
-      } else if (err) { bubble('ai', `<p class="ag-reply">${esc(err)}</p>`); return; }
-    }
+    wait.remove();
+    if (a.engine !== 'local' && opt.slots) a.slots = { ...a.slots, ...opt.slots }; // 버튼으로 고른 값은 AI가 바꾸지 못해요
     // AI는 조건만 모으고, 코스와 저녁은 편도 코스·저녁 일정 화면과 같은 계산으로 골라요
-    if (DATA && a.engine !== 'local') a = tidyAi(a, { ...DATA, areas: AREAS, places: PLACES }, text, state.slots);
+    if (a.engine !== 'local') a = tidyAi(a, { ...DATA, areas: AREAS, places: PLACES }, text, state.slots);
     // 데이터에 없는 음식을 말했는데 AI가 그 말을 빠뜨렸으면, 없다고 꼭 알려요
     const none = a.engine !== 'local' && a.task === 'run' && noFood(text);
     if (none && !(a.reply + (a.notes || []).join(' ')).match(new RegExp(`${none}|data|資料`, 'i')))
@@ -430,10 +493,8 @@ async function askAgent(text, opt = {}) {
     }
   } catch (e) {
     wait.remove();
-    bubble('ai', MODE === 'local'
-      ? '<p class="ag-reply">말을 알아듣다가 문제가 생겼어요. 조금 다르게 다시 말해 주세요.</p>'
-      : '<p class="ag-reply">테스트 서버에 닿지 못했어요. 서버 창이 켜져 있는지 확인해 주세요.</p>');
-    if (MODE === 'local') console.error(e);
+    bubble('ai', `<p class="ag-reply">답을 정리하다가 문제가 생겼어요. 아래에서 다시 골라 주세요.</p>${menuHtml()}`);
+    console.error(e);
   } finally {
     clearInterval(tick);
     busy = false;
@@ -448,32 +509,19 @@ function startOver() {
   bubble('ai ag-hello', `<p class="ag-reply">${esc(T.ko.hello)}</p>${menuHtml()}`);
 }
 
-// 데이터를 읽고 대화를 시작해요. 테스트 서버(8787)에 AI가 있으면 AI로, 없으면 브라우저 방식으로요.
-async function connect() {
+// 화면과 같은 data/를 읽어요
+async function loadData() {
   const get = url => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.json(); });
-  if (location.port === AGENT_PORT) {
-    const h = await get('/api/health').catch(() => null);
-    if (h?.ok) MODE = 'server';
-  }
-  if (MODE === 'local' && AGENT_API) {
-    // 공개 AI가 켜져 있는지 4초만 기다려 봐요. 꺼져 있으면 브라우저 방식으로 해요
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
-    const h = await fetch(AGENT_API, { signal: ctl.signal }).then(r => r.json()).catch(() => null);
-    clearTimeout(t);
-    if (h?.ok) MODE = 'api';
-  }
   try {
-    const [st, co, trip, weather, rules, places] = await Promise.all([get('data/stations.json'), get('data/courses.json'), get('data/trip.json'),
-      get('data/weather.json').catch(() => null), get('data/weather_rules.json').catch(() => DEFAULT_RULES), get('data/places.json')]);
+    const [st, co, trip, weather, rules, places, A, oreums, pass] = await Promise.all([get('data/stations.json'), get('data/courses.json'), get('data/trip.json'),
+      get('data/weather.json').catch(() => null), get('data/weather_rules.json').catch(() => DEFAULT_RULES), get('data/places.json'),
+      ...['activities', 'oreums', 'pass'].map(f => get(`data/${f}.json`).catch(() => null))]);
     AREAS = st.areas;
     PLACES = places.places;
-    DATA = { stations: st.stations, courses: co.courses, trip, weather, rules };
-    const [A, oreums, pass] = await Promise.all([get('data/activities.json'), get('data/oreums.json'), get('data/pass.json')]);
-    ACT = { A, oreums, courses: co.courses, areas: st.areas, st: Object.fromEntries(st.stations.map(x => [x.id, x])),
+    if (A && oreums && pass) ACT = { A, oreums, courses: co.courses, areas: st.areas, st: Object.fromEntries(st.stations.map(x => [x.id, x])),
       pass, weather, rules, windDir: weather?.windDir ?? '서풍' };
+    DATA = { stations: st.stations, courses: co.courses, trip, weather, rules };
   } catch { /* 데이터를 못 읽으면 askAgent가 솔직히 말해요 */ }
-  $('chatMode').textContent = { server: '🧪 AI 테스트 서버와 대화해요', api: '🤖 AI(Gemini)와 대화해요', local: '💬 AI 없이, 말 속 단어와 버튼으로 조건을 모아요' }[MODE];
-  $('chatPrivacy').hidden = MODE !== 'api'; // 말이 Google로 갈 때만 알려요
   const w = DATA?.weather;
   $('chatWind').textContent = w ? `${w.windDir} ${w.windMs}m/s · 비 ${w.rainChance}%` : '불러오지 못했어요';
 }
@@ -484,7 +532,7 @@ document.addEventListener('click', e => {
   if (b?.dataset.chatTask && !state.history.length) startTask(b.dataset.chatTask);
 });
 
-const ready = connect();
+const ready = Promise.all([loadData(), checkAi()]); // 데이터와 AI를 함께 확인하고 대화를 시작해요
 window.askAgent = askAgent; // index.html의 대화 send()가 이 함수를 불러요
 $('chatReset').addEventListener('click', () => { if (!busy) startOver(); });
 startOver();

@@ -12,7 +12,7 @@ import { planEvening, reasons as dinnerReasons, guide as dinnerGuide } from './d
 import { uncovered, noFood, ro } from './agent-alt.js';
 
 const MAX_ASKS = 2;
-const TASKS = {
+export const TASKS = {
   run: { ask: ['area', 'km', 'time', 'dinner', 'party'], required: ['area', 'km', 'time'], hard: [] },
   checkout: { ask: ['flight', 'flightType', 'area', 'checkout', 'km', 'shoes'], required: ['flight', 'flightType', 'area'], hard: ['flight', 'flightType'] },
   activity: { ask: ['area', 'who', 'kid', 'stroller', 'wants', 'start', 'hours'], required: ['area', 'who', 'wants'], hard: [] }
@@ -297,11 +297,15 @@ export function localAnswer(input, D) {
 
   if (OFF.test(text) && !input.picked) return done({ type: 'ask', task: prev.task || 'run', reply: S.off, ask: [], slots: prev, counted: false, menu: true });
 
-  const task = detectTask(text, prev.task, input.picked) || (uncovered(text) ? 'run' : null);
+  // "달리기"라는 말이 없어도 거리나 동네와 시간대를 말했으면 코스를 찾는 말로 봐요 (예: "탑동에서 밤에 4km")
+  const hint = () => { const g = understand(text, 'run', prev, [], now.getUTCHours()); return g.km || (g.area && g.time); };
+  const task = detectTask(text, prev.task, input.picked) || (uncovered(text) || hint() ? 'run' : null);
   if (!task) return done({ type: 'ask', task: 'run', reply: S.help, ask: [], slots: prev, counted: false, menu: true });
 
-  const got = understand(text, task, prev, input.lastAsk || [], now.getUTCHours());
+  // 버튼으로 고른 말은 조건이 이미 정확히 들어 있어서, 글자를 다시 풀이하지 않아요
+  const got = input.picked ? {} : understand(text, task, prev, input.lastAsk || [], now.getUTCHours());
   const slots = { ...prev, ...got, task, lang: L };
+  if (input.picked && slots.kinds) delete slots.noFood;
   if (got.flight) delete slots.flightChoices;
   if (got.far) delete slots.area; // 앞에서 고른 동네가 있어도, 새로 말한 곳을 못 하면 다시 여쭤봐요
   else if (slots.area) { delete slots.far; delete slots.nearArea; }
@@ -318,7 +322,9 @@ export function localAnswer(input, D) {
 
   // 하던 과제에서 아무 조건도 알아듣지 못했으면, 짐작해서 같은 답을 다시 내지 않아요
   if (prev.task && !input.picked && !anyway && !Object.keys(got).length && !has(CUE[task], text))
-    return done({ type: 'ask', task, reply: S.lost, ask: spec.ask.filter(k => slots[k] === undefined && required.includes(k)), slots, counted: false });
+    return done({ type: 'ask', task, reply: S.lost, slots, counted: false,
+      ask: missing.length || hard.length ? spec.ask.filter(k => slots[k] === undefined && required.includes(k))
+        : spec.ask.filter(k => !(k === 'party' && slots.dinner !== 'want') && !((k === 'kid' || k === 'stroller') && slots.who !== 'family')), edit: !missing.length });
 
   // 비행기 시각·노선은 몇 번이든 물어요
   if (hard.length) {
@@ -328,8 +334,7 @@ export function localAnswer(input, D) {
   }
   if (missing.length && input.asked < MAX_ASKS && !anyway) {
     let ask = spec.ask.filter(k => slots[k] === undefined);
-    if (task === 'run' && slots.dinner !== 'want' && slots.dinner !== undefined) ask = ask.filter(k => k !== 'party');
-    if (task === 'run' && slots.dinner === undefined) ask = ask.filter(k => k !== 'party');
+    if (task === 'run' && slots.dinner === 'none') ask = ask.filter(k => k !== 'party');
     if (task === 'activity' && slots.who && slots.who !== 'family') ask = ask.filter(k => k !== 'kid' && k !== 'stroller');
     return done({ type: 'ask', task, reply: got.far ? S.far(slots.far, areaName(slots.nearArea)) : S.ask[task], ask, slots, counted: true });
   }

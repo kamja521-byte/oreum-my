@@ -292,6 +292,8 @@
   .ag-alt ul { margin: 6px 0 0; padding: 0; list-style: none; }
   .ag-alt li + li { margin-top: 10px; }
   .ag-alt .ag-chip { display: block; margin-top: 6px; }
+  .ag-time { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  .ag-time input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--navy); font: inherit; }
   .ag-more { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
   .ag-more > b { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12.5px; }
   .ag-trip .rk-empty-actions, .ag-trip .rk-empty-tip-head, .ag-trip .rk-empty-tips { display: none; } /* 대화에서는 아래 "가까운 대안"이 대신해요 */
@@ -658,7 +660,7 @@
         <p class="label">오늘의 바람 (예시) · <span id="chatWind">불러오는 중</span></p>
         <h2>어디서 달릴지, 말로 정해요</h2>
         <p class="chat-sub"><span id="chatMode">대화를 준비하는 중이에요</span><button type="button" class="ag-reset" id="chatReset">처음부터 다시</button></p>
-        <p class="chat-sub" id="chatPrivacy" hidden>적은 말은 Google Gemini로 보내지고 Google의 서비스 개선에 쓰일 수 있어요. 이름·연락처 같은 개인정보는 적지 마세요.</p>
+        <p class="chat-sub" id="chatPrivacy">AI가 켜져 있을 때 적은 말은 Google Gemini로 보내지고 Google의 서비스 개선에 쓰일 수 있어요. 이름·연락처 같은 개인정보는 적지 마세요.</p>
       </div>
       <div class="chat" id="chat" role="log" aria-live="polite" aria-label="대화"></div>
       <div class="composer">
