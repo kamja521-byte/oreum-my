@@ -1,7 +1,7 @@
 // 대화 화면(#chat)의 AI Agent: 오늘 달릴 편도 코스와 저녁 일정
 // 세 가지 방식으로 돌아가요. 답의 모양은 같아서 아래 그리기 코드를 같이 써요.
 // - AI 테스트 서버(python ai-server/server.py, http://localhost:8787)로 열면: 내 컴퓨터의 claude 명령이 답해요.
-// - 그 밖(GitHub Pages 등)에서는: Vercel 함수(api/agent.py)를 거쳐 Claude API가 답해요.
+// - 그 밖(GitHub Pages 등)에서는: Vercel 함수(api/agent.py)를 거쳐 Gemini API가 답해요.
 //   API 키는 Vercel에만 있고 사이트 코드에는 없어요.
 // - Vercel 함수에 닿지 못하면: AI 없이 브라우저가 말 속 단어로 알아들어요(js/agent-local.js).
 //
@@ -289,7 +289,7 @@ function planHtml(a) {
   </div>
   <p class="ag-meta">${a.engine === 'local'
     ? 'AI 없이 브라우저가 말 속 단어로 조건을 알아들었어요 · 코스·저녁은 편도 코스·저녁 일정 화면과 같은 계산이에요'
-    : (a.engine === 'api' ? 'AI(Claude)가' : '테스트 서버의 AI가') + ' data/ 안에서만 골랐어요 · 시간·걷는 시간·바람 방향은 서버가 다시 계산했어요'} · 스테이션과 가게는 시안용 예시예요 · ${a.seconds}초</p>`);
+    : (a.engine === 'api' ? 'AI(Gemini)가' : '테스트 서버의 AI가') + ' data/ 안에서만 골랐어요 · 시간·걷는 시간·바람 방향은 서버가 다시 계산했어요'} · 스테이션과 가게는 시안용 예시예요 · ${a.seconds}초</p>`);
   return parts.join('');
 }
 
@@ -465,7 +465,8 @@ async function connect() {
     ACT = { A, oreums, courses: co.courses, areas: st.areas, st: Object.fromEntries(st.stations.map(x => [x.id, x])),
       pass, weather, rules, windDir: weather?.windDir ?? '서풍' };
   } catch { /* 데이터를 못 읽으면 askAgent가 솔직히 말해요 */ }
-  $('chatMode').textContent = { server: '🧪 AI 테스트 서버와 대화해요', api: '🤖 AI(Claude)와 대화해요', local: '💬 AI 없이, 말 속 단어와 버튼으로 조건을 모아요' }[MODE];
+  $('chatMode').textContent = { server: '🧪 AI 테스트 서버와 대화해요', api: '🤖 AI(Gemini)와 대화해요', local: '💬 AI 없이, 말 속 단어와 버튼으로 조건을 모아요' }[MODE];
+  $('chatPrivacy').hidden = MODE !== 'api'; // 말이 Google로 갈 때만 알려요
   const w = DATA?.weather;
   $('chatWind').textContent = w ? `${w.windDir} ${w.windMs}m/s · 비 ${w.rainChance}%` : '불러오지 못했어요';
 }

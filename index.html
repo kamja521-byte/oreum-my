@@ -274,6 +274,7 @@
   .chat-top .label { margin: 0; color: var(--orange); }
   .chat-top h2 { margin: 4px 0 6px; font-size: 21px; line-height: 1.35; }
   .chat-sub { margin: 0; color: #c9d4d7; font-size: 13px; }
+  #chatPrivacy { margin-top: 6px; font-size: 12.5px; }
   .bubble.ag-answer { scroll-margin-top: 84px; }
   .bubble.ag-hello { max-width: 100%; }
   .ag-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
@@ -657,6 +658,7 @@
         <p class="label">오늘의 바람 (예시) · <span id="chatWind">불러오는 중</span></p>
         <h2>어디서 달릴지, 말로 정해요</h2>
         <p class="chat-sub"><span id="chatMode">대화를 준비하는 중이에요</span><button type="button" class="ag-reset" id="chatReset">처음부터 다시</button></p>
+        <p class="chat-sub" id="chatPrivacy" hidden>적은 말은 Google Gemini로 보내지고 Google의 서비스 개선에 쓰일 수 있어요. 이름·연락처 같은 개인정보는 적지 마세요.</p>
       </div>
       <div class="chat" id="chat" role="log" aria-live="polite" aria-label="대화"></div>
       <div class="composer">

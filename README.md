@@ -114,13 +114,15 @@ API 키는 필요 없고 `claude`에 로그인된 계정을 써요. 질문 하�
 
 ### 대화 기능 (공개 사이트에서 AI로, Vercel 함수)
 
-GitHub Pages의 대화 화면(`#chat`)은 Vercel 함수(`api/agent.py`, https://oreum-my.vercel.app/api/agent)를 거쳐 Claude API로 답해요.
+GitHub Pages의 대화 화면(`#chat`)은 Vercel 함수(`api/agent.py`, https://oreum-my.vercel.app/api/agent)를 거쳐 Gemini API로 답해요.
 
-- API 키는 Vercel 프로젝트 환경 변수 `ANTHROPIC_API_KEY`에만 있어요. 사이트 코드와 GitHub에는 넣지 않아요.
+- API 키는 Vercel 프로젝트 환경 변수 `GEMINI_API_KEY`에만 있어요. 사이트 코드와 GitHub에는 넣지 않아요.
 - 조건 정리·되묻기·바람 방향과 시간 다시 계산은 로컬 AI 서버와 같은 코드(`ai-server/agent_core.py`)를 써요.
-- 모델은 `claude-opus-5-5`(생각 깊이 `low`)예요. 지시문과 data/ JSON은 캐시해서 질문마다 다시 내지 않아요.
+- 모델은 `gemini-3.8-flash`(생각 깊이 `low`)예요. 환경 변수 `AGENT_MODEL`로 바꿀 수 있어요.
+- 무료 범위로 쓰면 보낸 말이 Google 제품 개선에 쓰이고 사람이 볼 수도 있어요. 그래서 대화창에 개인정보를 적지 말라고 알려 줘요.
+- **정식으로 열기 전에 확인:** Google 약관은 18세 미만을 위한 서비스에 쓰지 못하게 하고, 유럽(EEA)·스위스·영국 이용자에게 열려면 유료로 쓰라고 해요([약관](https://ai.google.dev/gemini-api/terms)).
 - 허용한 사이트(GitHub Pages, oreum-my.vercel.app, localhost:8765)에서 온 요청만 받고, 한 곳에서 10분에 20번까지만 받아요.
-- 전체 사용 금액 한도는 Claude Console의 지출 한도로 걸어 두세요.
+- 무료 범위의 횟수를 다 쓰면 그 뒤의 말은 브라우저 방식으로 답해요. 결제를 연결하지 않으면 요금이 나오지 않아요.
 - Vercel 함수가 꺼져 있거나 바쁘면 그 말은 아래의 브라우저 방식으로 답해요.
 
 ### 대화 기능 (AI 없이, 브라우저 방식)

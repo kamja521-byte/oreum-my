@@ -2,7 +2,7 @@
 
 AI를 부르는 방법만 다르고, 나머지는 여기 코드를 같이 써요.
 - ai-server/server.py : 내 컴퓨터의 claude 명령(하위 에이전트)으로 불러요.
-- api/agent.py        : Vercel 함수에서 Claude API로 불러요(공개 사이트용).
+- api/agent.py        : Vercel 함수에서 Gemini API로 불러요(공개 사이트용).
 조건 정리, 되묻기 규칙, 바람 방향·시간·걷는 시간 다시 계산, data/ id 확인은 모두 여기서 해요.
 """
 import json
@@ -275,7 +275,7 @@ def check_and_fill(ans, data, slots):
 
 
 def answer(message, data, client_slots, history, asked, asker):
-    """asker(data, turn) -> (AI가 돌려준 JSON, 비용). 로컬은 claude 명령, Vercel은 Claude API예요."""
+    """asker(data, turn) -> (AI가 돌려준 JSON, 비용). 로컬은 claude 명령, Vercel은 Gemini API예요."""
     """한 번 묻고, 되묻기(ask)인지 계획(plan)인지에 따라 정리해요."""
     slots = clean_slots(client_slots, data)
     force = False
