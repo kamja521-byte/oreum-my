@@ -124,6 +124,18 @@ Vercel 함수에 닿지 못할 때는 **AI 없이 브라우저가 말 속 단어
 - 코스·저녁·시간표·활동·금액은 각 화면과 같은 계산 코드(`routes.js`, `dinner.js`, `trip.js`, `activity.js`)로 만들어요.
 - AI처럼 자유로운 말을 다 알아듣지는 못해요. 못 알아들은 조건은 버튼으로 다시 물어요.
 
+### 대화가 참고하는 데이터와 "확인 필요" 표시
+
+| 대화 과제 | 읽는 파일 (`data/`) |
+|---|---|
+| 오늘 달릴 코스와 저녁 | `stations.json`, `courses.json`, `places.json`, `weather.json`, `weather_rules.json` |
+| 체크아웃 날 짐·샤워·공항 | `stations.json`, `courses.json`, `trip.json`, `weather.json`, `weather_rules.json` |
+| 날씨·동행에 맞춘 활동 | `activities.json`, `oreums.json`, `courses.json`, `stations.json`, `pass.json`, `weather.json`, `weather_rules.json` |
+
+- 가게는 50곳, 활동은 27개예요. 시장 세 곳 말고 가게 이름은 모두 지어낸 예시예요.
+- 사실과 다를 수 있는 항목은 데이터의 `check`에 적고, 대화와 화면 결과에 **확인 필요**로 보여 줘요(예: 영업시간, 입장료, 해수욕장 여는 기간). 확인한 항목은 `check`에서 지우면 표시도 사라져요.
+- 황우지 해안 물웅덩이(선녀탕)는 낙석 위험으로 출입이 제한됐다는 안내가 있어, 스노클링 대신 위쪽 길 걷기로 바꿨어요.
+
 ### 키 설정
 
 지금은 `data/`의 예시 JSON만 읽어서 키 없이 모든 화면이 돌아가요. 날씨, 지도, AI 대화, 결제를 실제 서비스에 붙일 때는 아래처럼 해요.

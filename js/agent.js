@@ -14,6 +14,7 @@
 
 import { makePlan, planHtml as tripPlanHtml, noPlanHtml } from './trip.js';
 import { windFromDeg, DEFAULT_RULES } from './routes.js';
+import { checkHtml } from './result-kit.js';
 import { localAnswer } from './agent-local.js';
 import { plan as activityPlan, meetUp, pickHtml, alertHtml, outListHtml, meetHtml } from './activity.js';
 
@@ -221,6 +222,7 @@ function planHtml(a) {
       <small>가는 길: ${esc(c.via.ko)} · 짐 맡기기 ${esc(c.from.hours)} · 도착 샤워 ${c.to.showers}칸 (${esc(c.to.hours)})</small>
       ${a.weather ? `<small>오늘 바람(예시): ${esc(a.weather.windDir)} ${a.weather.windMs}m/s · 비 올 확률 ${a.weather.rainChance}%</small>` : ''}
       ${whyList(c.reasons)}
+      ${checkHtml(c.check)}
     </div>`);
   if (a.dinner?.length) parts.push(`
     <div class="ag-card">
@@ -228,7 +230,7 @@ function planHtml(a) {
       ${a.dinner.map((d, i) => `
         <strong>${i + 1}. ${d.icon} ${esc(nameOf(d.name, L))}</strong>
         <small>${esc(d.kind)} · ${i ? '앞 가게에서' : '도착 스테이션에서'} 걸어서 ${d.walkMin}분 · ${esc(d.hours)} · 1인 약 ${won(d.won)} · ${esc(nameOf(d.menu, L))}</small>
-        ${whyList(d.reasons)}`).join('')}
+        ${whyList(d.reasons)}${checkHtml(d.check)}`).join('')}
     </div>`);
   if (a.guide) parts.push(`<div class="rt-guide" lang="${L === 'zh' ? 'zh-Hant' : L}"><b>${{ ko: '한국어 안내', en: 'English guide', zh: '中文說明' }[L] || '안내'}</b><p>${esc(a.guide)}</p></div>`);
   if (a.notes?.length) parts.push(`<p class="backup">${a.notes.map(esc).join('<br>')}</p>`);

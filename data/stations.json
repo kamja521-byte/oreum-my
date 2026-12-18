@@ -1,5 +1,5 @@
 {
-  "note": "화면 시안용 가상 스테이션이에요. 가게 이름은 지어낸 이름이고, x·y는 동네 지도(340×200, 위쪽이 북쪽) 위 위치예요.",
+  "note": "화면 시안용 가상 스테이션이에요. 가게 이름은 지어낸 이름이고, x·y는 동네 지도(340×200, 위쪽이 북쪽) 위 위치예요. check는 사실과 다를 수 있어 쓰기 전에 확인이 필요한 항목이고, 화면에는 \"확인 필요\"로 표시해요.",
   "areas": [
     {
       "id": "jeju-city",
@@ -23,41 +23,41 @@
   "stations": [
     { "id": "iho", "area": "jeju-city", "x": 30, "y": 104, "type": "서핑숍", "icon": "🏄",
       "name": { "ko": "이호테우 서핑숍", "en": "Iho Tewoo Surf Shop", "zh": "梨湖木馬衝浪店" },
-      "hours": "09:00~19:00", "showers": 2, "lockers": 8, "langs": ["ko", "en"] },
+      "hours": "09:00~19:00", "showers": 2, "lockers": 8, "langs": ["ko", "en"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "yongduam", "area": "jeju-city", "x": 120, "y": 100, "type": "카페", "icon": "☕",
       "name": { "ko": "용두암 바람카페", "en": "Yongduam Wind Cafe", "zh": "龍頭岩風咖啡" },
-      "hours": "08:00~21:00", "showers": 2, "lockers": 6, "langs": ["ko", "en", "zh"] },
+      "hours": "08:00~21:00", "showers": 2, "lockers": 6, "langs": ["ko", "en", "zh"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "tapdong", "area": "jeju-city", "x": 170, "y": 96, "type": "게스트하우스", "icon": "🏠",
       "name": { "ko": "탑동 바다 게스트하우스", "en": "Tapdong Sea Guesthouse", "zh": "塔洞海邊民宿" },
-      "hours": "07:00~23:00", "showers": 1, "lockers": 4, "langs": ["ko", "en"] },
+      "hours": "07:00~23:00", "showers": 1, "lockers": 4, "langs": ["ko", "en"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "dongmun", "area": "jeju-city", "x": 218, "y": 108, "type": "라운지", "icon": "🏃",
       "name": { "ko": "동문 러너스 라운지", "en": "Dongmun Runners Lounge", "zh": "東門跑者休息室" },
-      "hours": "07:00~22:00", "showers": 4, "lockers": 12, "langs": ["ko", "en", "zh"] },
+      "hours": "07:00~22:00", "showers": 4, "lockers": 12, "langs": ["ko", "en", "zh"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "sarabong", "area": "jeju-city", "x": 290, "y": 96, "type": "카페", "icon": "🌲",
       "name": { "ko": "사라봉 숲길 카페", "en": "Sarabong Forest Cafe", "zh": "紗羅峰林道咖啡" },
-      "hours": "09:00~20:00", "showers": 1, "lockers": 4, "langs": ["ko"] },
+      "hours": "09:00~20:00", "showers": 1, "lockers": 4, "langs": ["ko"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
 
     { "id": "handam", "area": "aewol", "x": 290, "y": 62, "type": "카페", "icon": "☕",
       "name": { "ko": "한담 바다카페", "en": "Handam Sea Cafe", "zh": "涵潭海邊咖啡" },
-      "hours": "08:00~21:00", "showers": 2, "lockers": 10, "langs": ["ko", "en", "zh"] },
+      "hours": "08:00~21:00", "showers": 2, "lockers": 10, "langs": ["ko", "en", "zh"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "gwakji", "area": "aewol", "x": 232, "y": 96, "type": "서핑숍", "icon": "🏄",
       "name": { "ko": "곽지 서핑숍", "en": "Gwakji Surf Shop", "zh": "郭支衝浪店" },
-      "hours": "09:00~19:00", "showers": 3, "lockers": 8, "langs": ["ko", "en"] },
+      "hours": "09:00~19:00", "showers": 3, "lockers": 8, "langs": ["ko", "en"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "hallim", "area": "aewol", "x": 120, "y": 138, "type": "라운지", "icon": "🏃",
       "name": { "ko": "한림 항구 라운지", "en": "Hallim Harbor Lounge", "zh": "翰林港休息室" },
-      "hours": "07:00~21:00", "showers": 3, "lockers": 12, "langs": ["ko", "en"] },
+      "hours": "07:00~21:00", "showers": 3, "lockers": 12, "langs": ["ko", "en"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "hyeopjae", "area": "aewol", "x": 62, "y": 148, "type": "게스트하우스", "icon": "🏠",
       "name": { "ko": "협재 게스트하우스", "en": "Hyeopjae Guesthouse", "zh": "挾才民宿" },
-      "hours": "07:00~22:00", "showers": 2, "lockers": 6, "langs": ["ko", "en", "zh"] },
+      "hours": "07:00~22:00", "showers": 2, "lockers": 6, "langs": ["ko", "en", "zh"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
 
     { "id": "olle-market", "area": "seogwipo", "x": 60, "y": 82, "type": "라운지", "icon": "🏃",
       "name": { "ko": "올레시장 러너스 라운지", "en": "Olle Market Runners Lounge", "zh": "偶來市場跑者休息室" },
-      "hours": "07:00~22:00", "showers": 4, "lockers": 12, "langs": ["ko", "en", "zh"] },
+      "hours": "07:00~22:00", "showers": 4, "lockers": 12, "langs": ["ko", "en", "zh"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "bomok", "area": "seogwipo", "x": 182, "y": 96, "type": "카페", "icon": "☕",
       "name": { "ko": "보목 포구카페", "en": "Bomok Port Cafe", "zh": "甫木港口咖啡" },
-      "hours": "09:00~20:00", "showers": 1, "lockers": 4, "langs": ["ko", "en"] },
+      "hours": "09:00~20:00", "showers": 1, "lockers": 4, "langs": ["ko", "en"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] },
     { "id": "soesokkak", "area": "seogwipo", "x": 292, "y": 90, "type": "게스트하우스", "icon": "🏠",
       "name": { "ko": "쇠소깍 게스트하우스", "en": "Soesokkak Guesthouse", "zh": "牛沼民宿" },
-      "hours": "07:00~22:00", "showers": 2, "lockers": 6, "langs": ["ko", "en"] }
+      "hours": "07:00~22:00", "showers": 2, "lockers": 6, "langs": ["ko", "en"], "check": ["스테이션 영업시간", "스테이션 샤워·사물함 수"] }
   ]
 }

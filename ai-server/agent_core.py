@@ -125,9 +125,14 @@ def clean_history(raw):
 
 
 def data_text(data):
-    """data/ JSON 묶음. 질문마다 같아서 API에서는 캐시해 둬요."""
+    """data/ JSON 묶음. 질문마다 같아서 API에서는 캐시해 둬요.
+    check(확인 필요 항목)는 서버가 답에 직접 붙이므로 AI에게는 보내지 않아요."""
+    def lean(v):
+        if isinstance(v, dict):
+            return {k: lean(x) for k, x in v.items() if k != 'check'}
+        return [lean(x) for x in v] if isinstance(v, list) else v
     return ('아래는 이번 요청에 쓸 데이터예요. 이 안에서만 골라 주세요.\n\n'
-            + '\n\n'.join(f'### data/{k}.json\n```json\n{json.dumps(v, ensure_ascii=False)}\n```' for k, v in data.items()))
+            + '\n\n'.join(f'### data/{k}.json\n```json\n{json.dumps(lean(v), ensure_ascii=False)}\n```' for k, v in data.items()))
 
 
 def turn_text(message, data, slots, history, asked, force_plan=False):
@@ -224,7 +229,7 @@ def check_and_fill(ans, data, slots):
                 'minutes': minutes, 'reasons': reasons, 'lit': course['lit'],
                 'from': {'id': f['id'], 'name': f['name'], 'icon': f['icon'], 'hours': f['hours']},
                 'to': {'id': t['id'], 'name': t['name'], 'icon': t['icon'], 'hours': t['hours'], 'showers': t['showers']},
-                'via': course['via'],
+                'via': course['via'], 'check': course.get('check', []) + t.get('check', []),
             }
 
     if slots.get('dinner') == 'want':
@@ -259,7 +264,7 @@ def check_and_fill(ans, data, slots):
             if prev:  # 둘째 가게는 앞 가게에서 걷는 시간이에요 (js/dinner.js와 같아요)
                 wm, prev = walk_min(prev, p), p
             out['dinner'].append({'id': p['id'], 'name': p['name'], 'icon': p['icon'], 'kind': p['kind'], 'hours': p['hours'],
-                                  'won': p['won'], 'menu': p['menu'], 'walkMin': wm,
+                                  'won': p['won'], 'menu': p['menu'], 'walkMin': wm, 'check': p.get('check', []),
                                   'reasons': [x for x in (d.get('reasons') or []) if isinstance(x, dict) and x.get('t')]})
         if not out['dinner']:
             notes.append('조건에 맞는 저녁 가게를 찾지 못했어요. 도착 스테이션 근처 저녁 일정 다시 짜기로 골라 보세요')

@@ -5,7 +5,7 @@
 
 import { heading, windFromDeg, weatherState, DEFAULT_RULES } from './routes.js';
 import { picture as drawPicture } from './picture.js';
-import { resultKit, emptyHtml, shareText } from './result-kit.js';
+import { resultKit, emptyHtml, shareText, checkHtml } from './result-kit.js';
 // 활동 그림: 있으면 AI 표시를 붙이고, 없거나 못 불러오면 프로젝트 색 기본 그림(rules.defaultImage)을 보여 줘요
 const picture = (a, R, big) => drawPicture(a, big, { defaultImage: R.defaultImage, label: R.aiImageLabel });
 
@@ -35,7 +35,7 @@ function candidates(D, ask) {
       moveMin: n.moveMin, move: n.move, minutes: o.climbMinutes * 2, km: null,
       stroller: o.strollerOk, slope: `난이도 ${o.difficulty}, 오르는 데 ${o.climbMinutes}분`,
       rainOk: o.rainyDayOk, rainNote: o.rainyNote, exposed: true, kidMinAge: o.difficulty === '어려움' ? 8 : 0,
-      image: n.image, gear: [], intro: o.intro, companions: o.companions, difficulty: o.difficulty, oreumId: o.id
+      image: n.image, gear: [], intro: o.intro, check: o.check, companions: o.companions, difficulty: o.difficulty, oreumId: o.id
     });
   }
   // 달리기는 그 동네 편도 코스에서: 바람을 더 등지는 쪽으로 달려요
@@ -47,7 +47,7 @@ function candidates(D, ask) {
       id: 'run-' + c.id, area: ask.area, kind: 'run', icon: '🏃', name: `${from.name.ko} → ${to.name.ko} 편도 달리기`,
       from: from.id, station: to.id, moveMin: 0, minutes: 0, km: c.km, stroller: false,
       slope: c.upM > 20 ? `오르막 ${c.upM}m` : '거의 평지', rainOk: c.rainOk, exposed: c.exposed, kidMinAge: 8,
-      gear: ['shoes'], intro: `${c.via.ko}을(를) 지나 바람을 등지고 달려요.`, course: c,
+      gear: ['shoes'], check: c.check, intro: `${c.via.ko}을(를) 지나 바람을 등지고 달려요.`, course: c,
       image: A.rules.runImage // 편도 코스는 그림이 따로 없어 달리기 기본 그림을 써요
     });
   }
@@ -74,6 +74,7 @@ function evaluate(a, D, ask, W) {
   // 날씨
   const outdoor = a.kind !== 'indoor';
   if (W.stop && outdoor && (a.kind !== 'walk' || a.exposed)) return no(a.kind === 'run' ? '강풍이라 달리기를 권하지 않아요' : '강풍이라 바깥 활동은 쉬어요');
+  if (a.stormStop && W.stop) return no('강풍이라 바깥 길은 쉬어요');
   if (W.rain && !a.rainOk) return no(a.kind === 'sea' ? '비 오는 날엔 물놀이를 하지 않아요' : `비 오면 미끄러워요 (${a.slope})`);
   if (W.strong && a.kind === 'sea') return no('바람이 세서 물결이 높아요');
   if (W.strong && a.exposed) { score -= 3; warn.push('바람을 그대로 받는 길이에요. 모자와 겉옷을 챙겨요'); }
@@ -118,6 +119,10 @@ function evaluate(a, D, ask, W) {
   const moveTxt = a.move === 'taxi' ? '택시' : '걸어서';
   if (a.moveMin) { rows.push([t, a.move === 'taxi' ? '🚕' : '🚶', `${moveTxt} ${a.moveMin}분`, `${x.name}까지`]); t += a.moveMin; }
   const actSub = [x.km ? `${x.km}km` : '', `${x.minutes}분`, kid !== 'none' && x.baseMinutes && x.minutes !== Math.round(x.baseMinutes) ? `아이 걸음 기준 (어른만이면 ${Math.round(x.baseMinutes)}분)` : ''].filter(Boolean).join(' · ');
+  if (a.open) { // 관람시간이 있는 곳은 그 안에 둘러볼 수 있을 때만 골라요
+    const [o, c] = a.open.split('~').map(toMin);
+    if (t < o || t + x.minutes > c) return no(`관람시간(${a.open}) 안에 둘러보기 어려워요`);
+  }
   rows.push([t, a.icon, x.name, actSub]); t += x.minutes;
   if (a.moveMin) { rows.push([t, a.move === 'taxi' ? '🚕' : '🚶', `${s.name.ko}로 돌아오기`, `${moveTxt} ${a.moveMin}분`]); t += a.moveMin; }
   const fam = ask.who === 'family' && D.A.stations[s.id]?.familyShower;
@@ -160,7 +165,7 @@ function evaluate(a, D, ask, W) {
   if (a.kind === 'run') cost.unshift([`${P.runPass.ko} × ${people}`, P.runPass.won * people], [`짐 이동`, D.pass.items.move.won]);
   else if (fam) cost.unshift([`짐 보관 (사물함 1칸)`, D.pass.items.lockerOnly.won], [P.familyShower.ko, P.familyShower.won]);
   else cost.unshift([`${P.runPass.ko} × ${people}`, P.runPass.won * people]);
-  if (a.won) cost.push([`${x.name} × ${people}`, a.won * people]);
+  if (a.won) cost.push([`${x.name} 요금 × ${people} (확인 필요)`, a.won * people]);
   if (a.move === 'taxi') {
     const T = D.pass.rules.taxi, km = Math.max(0, (a.moveMin - T.baseMin) / T.minPerKm);
     const fare = Math.round((T.baseWon + Math.max(0, km - T.baseKm) * T.wonPerKm) / 100) * 100;
@@ -235,6 +240,7 @@ export function pickHtml(p, D, q, label) {
         <div class="sum"><span>${{ solo: '혼자', pair: '두 사람', family: '어른 2 · 아이 1', one: '이 사람' }[q.who]} 합계</span><b>${won(p.sum)}</b></div>
       </div>
       ${p.missing.length ? `<p class="pick-weather" style="margin-top:8px">${esc(s.name.ko)}엔 ${esc(p.missing.join(', '))}이(가) 없어요. 챙겨 가요.</p>` : ''}
+      ${checkHtml(p.check, s.check)}
       <button class="btn" data-dinner="${esc(p.station)}" data-rain="${q.rain}">🍽️ 씻고 ${esc(s.name.ko)} 근처 저녁 일정 잇기</button>
       ${p.kind === 'run' ? `<button class="btn ghost" data-go="routes">🏃 편도 코스에서 자세히 보기</button>` : ''}
       ${p.kind === 'oreum' ? `<button class="btn ghost" data-go="oreums">⛰️ 다른 오름도 보기</button>` : ''}

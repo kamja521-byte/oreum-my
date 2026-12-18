@@ -2,7 +2,7 @@
 // 캐리어 맡기기 → 바람 등지고 달리기 → 도착 스테이션에서 캐리어 받고 샤워 → 공항까지 시간표와 비용을 만들어요.
 // 코스는 편도 코스 찾기(js/routes.js)의 findRoutes를 그대로 써요.
 
-import { resultKit, emptyHtml, shareText } from './result-kit.js';
+import { resultKit, emptyHtml, shareText, checkHtml } from './result-kit.js';
 import { findRoutes, windFromDeg, LEVELS, DEFAULT_RULES, weatherState } from './routes.js';
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -123,6 +123,7 @@ export function planHtml(p, ask, trip, areas, rules) {
         ${costs.map(([n, w]) => `<div><span>${esc(n)}</span><b>${won(w)}</b></div>`).join('')}
         <div class="sum"><span>합계</span><b>${won(total)}</b></div>
       </div>
+      ${checkHtml(trip.check, r.c.check, r.to.check)}
       <button class="btn" data-go="ticketBuy">이 계획으로 런 패스 예약</button>
       <button class="btn ghost" data-go="routes">코스만 따로 보기</button>
     </div>`;

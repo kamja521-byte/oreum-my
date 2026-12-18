@@ -1,5 +1,6 @@
 {
   "note": "비·강풍 대응 기준이에요. 아직 정해지지 않아 임시로 잡은 값이라 확인이 필요해요. rainChance는 오름 추천과 같은 기준이고, windStop은 기상청 육상 강풍주의보의 풍속 기준(14m/s)을 빌렸어요.",
+  "check": ["비·바람 기준 숫자"],
   "rainChance": 60,
   "windStrong": 8,
   "windStop": 14,

@@ -2,7 +2,7 @@
 // (1) 조건에 맞는 오름 3곳을 이유와 함께 추천하고 (2) 전체 오름을 조건으로 걸러 보여 줘요.
 
 import { picture } from './picture.js'; // 오름 그림(없으면 프로젝트 색 기본 그림)
-import { resultKit, emptyHtml, shareText } from './result-kit.js';
+import { resultKit, emptyHtml, shareText, checkHtml } from './result-kit.js';
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lvlClass = { '쉬움': 'easy', '보통': 'mid', '어려움': 'hard' };
 
@@ -198,6 +198,7 @@ function init(oreums, weather) {
           ${picture(o, true)}
           <p>${esc(o.intro)}</p>
           <p class="rain">${o.rainyDayOk ? '☂️ 비 오는 날도 가능' : '☀️ 맑은 날 추천'} · ${esc(o.rainyNote)}</p>
+          ${checkHtml(o.check)}
         </div>
       </details>`).join('');
   }

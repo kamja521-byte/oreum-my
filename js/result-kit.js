@@ -30,6 +30,14 @@ const EMPTY_SVG = `<svg class="rk-empty-art" viewBox="0 0 120 80" aria-hidden="t
 
 // 조건에 맞는 결과가 없을 때의 화면.
 // title: 한 줄 제목, why: 왜 없는지, tips: 이렇게 바꿔 보세요(배열), extra: 그 아래 덧붙일 HTML
+// 사실과 다를 수 있는 정보(data/의 check)를 "확인 필요"로 보여 줘요. 여러 목록을 주면 겹치는 것은 한 번만 적어요.
+export function checkHtml(...lists) {
+  const all = [...new Set(lists.flat().filter(Boolean))];
+  if (!all.length) return '';
+  const safe = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return `<p class="chk"><b>확인 필요</b> ${all.map(safe).join(', ')}</p>`;
+}
+
 export function emptyHtml({ title, why = '', tips = [], extra = '', canReset = true }) {
   return `<div class="rk-empty" role="status">
     ${EMPTY_SVG}

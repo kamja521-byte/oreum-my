@@ -344,7 +344,7 @@ function runPlan(slots, assumed, D, L, S, nowMin) {
   if (!r) { out.notes.push('이 동네에 맞는 코스가 데이터에 없어요'); return out; }
   out.course = {
     courseId: r.c.id, km: r.c.km, upM: r.c.upM, toilets: r.c.toilets, minutes: r.minutes, lit: r.c.lit, via: r.c.via,
-    reasons: routeReasons(r, ask),
+    reasons: routeReasons(r, ask), check: [...(r.c.check || []), ...(r.to.check || [])],
     from: { id: r.from.id, name: r.from.name, icon: r.from.icon, hours: r.from.hours },
     to: { id: r.to.id, name: r.to.name, icon: r.to.icon, hours: r.to.hours, showers: r.to.showers }
   };
@@ -358,7 +358,7 @@ function runPlan(slots, assumed, D, L, S, nowMin) {
     const ev = planEvening(r.to, D.places, dAsk);
     if (ev) {
       out.dinner = ev.stops.map((v, i) => ({ id: v.p.id, name: v.p.name, icon: v.p.icon, kind: v.p.kind, hours: v.p.hours,
-        won: v.p.won, menu: v.p.menu, walkMin: v.walk, reasons: dinnerReasons(v, dAsk, i) }));
+        won: v.p.won, menu: v.p.menu, walkMin: v.walk, reasons: dinnerReasons(v, dAsk, i), check: v.p.check }));
       guides.push(dinnerGuide(r.to, ev, dAsk));
       const wanted = (slots.kinds || []).filter(k => !ev.stops.some(v => v.p.kind === k));
       if (wanted.length) out.notes.push(`원하신 ${wanted.join(', ')} 가게가 ${r.to.name.ko} 근처(걸어서 ${weather.rain ? 10 : 15}분 안)에 없어서, 가까운 다른 가게를 골랐어요`);
