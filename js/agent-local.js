@@ -360,6 +360,8 @@ function runPlan(slots, assumed, D, L, S, nowMin) {
       out.dinner = ev.stops.map((v, i) => ({ id: v.p.id, name: v.p.name, icon: v.p.icon, kind: v.p.kind, hours: v.p.hours,
         won: v.p.won, menu: v.p.menu, walkMin: v.walk, reasons: dinnerReasons(v, dAsk, i) }));
       guides.push(dinnerGuide(r.to, ev, dAsk));
+      const wanted = (slots.kinds || []).filter(k => !ev.stops.some(v => v.p.kind === k));
+      if (wanted.length) out.notes.push(`원하신 ${wanted.join(', ')} 가게가 ${r.to.name.ko} 근처(걸어서 ${weather.rain ? 10 : 15}분 안)에 없어서, 가까운 다른 가게를 골랐어요`);
       if (start + 10 + r.minutes < 17 * 60 + 30) out.notes.push('저녁 가게는 17:30에 씻고 나서는 것을 기준으로 골랐어요');
     } else out.notes.push('도착 스테이션 근처에서 지금 조건에 맞는 저녁 가게를 찾지 못했어요. 저녁 일정 다시 짜기로 골라 보세요');
   }
